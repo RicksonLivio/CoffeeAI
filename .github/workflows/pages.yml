@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_FEEDBACK_ENDPOINT: ${{ vars.FEEDBACK_ENDPOINT }}
       # .nojekyll: serve the files as they are, without the Jekyll build GitHub runs on branch sites
       - run: touch dist/.nojekyll
       - name: Publish dist/ to the gh-pages branch

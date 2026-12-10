@@ -1,0 +1,15 @@
+name = "coffeeai-feedback"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+# GITHUB_TOKEN is set via `npx wrangler secret put GITHUB_TOKEN`
+# and is NOT in this file.
+
+# Optional: bind Cloudflare rate-limiting.
+# To add rate limiting, enable the Rate Limiting binding on your zone
+# and add:
+# [[unsafe.bindings]]
+# name = "RATE_LIMITER"
+# type = "ratelimit"
+# namespace_id = "<your-namespace-id>"
+# simple = { limit = 10, period = 60 }

@@ -1,0 +1,103 @@
+# Saves anonymous lesson feedback to the 'feedback' branch.
+# Triggered by repository_dispatch (from the Cloudflare Worker relay)
+# or workflow_dispatch (manual test).
+# SECURITY: client_payload fields are NEVER interpolated in `run:` scripts.
+# They are passed via env as JSON and processed by a Node script that re-validates them.
+name: Save lesson feedback
+
+on:
+  repository_dispatch:
+    types: [feedback]
+  workflow_dispatch:
+    inputs:
+      aula:
+        description: 'Lesson (e.g. "Geral")'
+        required: true
+        default: 'Geral'
+      nota:
+        description: 'Score 1–5 or empty'
+        required: false
+      texto:
+        description: 'Feedback text'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feedback
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (scripts)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout feedback branch
+        run: |
+          # Try to fetch the feedback branch; create it as an orphan if it doesn't exist.
+          git fetch origin feedback:feedback 2>/dev/null || true
+          if git rev-parse --verify feedback >/dev/null 2>&1; then
+            git worktree add feedback-data feedback
+          else
+            git worktree add --detach feedback-data
+            cd feedback-data
+            git checkout --orphan feedback
+            git rm -rf . 2>/dev/null || true
+            echo "# Lesson feedback data" > README.md
+            mkdir -p feedback
+            echo "[]" > feedback/index.json
+            git add -A
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Initialize feedback branch"
+            git push origin feedback
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Save feedback
+        env:
+          # Build the payload safely: for repository_dispatch use client_payload,
+          # for workflow_dispatch use inputs (with nota as number or null).
+          # Both are serialized by toJSON (no string building); save.mjs turns the manual
+          # form's text inputs (nota '' or '4') into the same shape as the relay's payload.
+          PAYLOAD: >-
+            ${{
+              github.event_name == 'repository_dispatch'
+                && toJSON(github.event.client_payload)
+                || toJSON(github.event.inputs)
+            }}
+          FEEDBACK_DIR: ${{ github.workspace }}/feedback-data
+        run: node scripts/feedback/save.mjs
+
+      - name: Commit and push (with retry)
+        working-directory: feedback-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Add feedback"
+
+          # Retry up to 3 times on non-fast-forward (concurrent feedback).
+          for attempt in 1 2 3; do
+            if git push origin feedback; then
+              echo "Push succeeded on attempt $attempt."
+              exit 0
+            fi
+            echo "Push failed (attempt $attempt), rebasing..."
+            git fetch origin feedback
+            git rebase origin/feedback
+          done
+          echo "Push failed after 3 attempts."
+          exit 1

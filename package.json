@@ -12,7 +12,9 @@
     "train-cnn": "node --experimental-strip-types --no-warnings scripts/train-cnn.ts",
     "export-model": "node --experimental-strip-types --no-warnings scripts/export-model.ts",
     "preview": "vite preview",
-    "audit": "npm audit --omit=dev"
+    "audit": "npm audit --omit=dev",
+    "feedback:listar": "node scripts/feedback/apagar.mjs --listar",
+    "feedback:apagar": "node scripts/feedback/apagar.mjs"
   },
   "dependencies": {
     "katex": "0.19.0",

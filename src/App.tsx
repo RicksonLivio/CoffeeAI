@@ -5,34 +5,18 @@ import PortfolioSheet from './components/PortfolioSheet';
 import ResumeSheet from './components/ResumeSheet';
 import { useLang } from './i18n';
 import { PROFILE } from './content/profile';
+import { parseHash, toHash, type Tab, type Route } from './lib/route';
 
-export type Tab = 'portfolio' | 'learn' | 'resume';
 const TABS: Tab[] = ['portfolio', 'learn', 'resume'];
 
-interface Route {
-  tab: Tab;
-  /** open lessons, from #learn/1 or #learn/1,2 */
-  lessons: number[];
-}
-
 // Hash routing (#portfolio, #learn/1, #resume): works on GitHub Pages with no server rewrite rules.
-function parseHash(): Route {
-  const [head, rest = ''] = window.location.hash.replace('#', '').split('/');
-  const tab = TABS.includes(head as Tab) ? (head as Tab) : 'portfolio';
-  const lessons = rest.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  return { tab, lessons };
-}
-
-function toHash(r: Route): string {
-  return r.tab === 'learn' && r.lessons.length ? `learn/${r.lessons.join(',')}` : r.tab;
-}
 
 export default function App() {
   const { lang, toggle } = useLang();
-  const [route, setRouteState] = useState<Route>(parseHash);
+  const [route, setRouteState] = useState<Route>(() => parseHash(window.location.hash));
 
   useEffect(() => {
-    const onHash = () => setRouteState(parseHash());
+    const onHash = () => setRouteState(parseHash(window.location.hash));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -44,9 +28,9 @@ export default function App() {
     if (scrollTop) window.scrollTo({ top: 0 });
   }
 
-  const setTab = (t: Tab) => go({ tab: t, lessons: t === 'learn' ? route.lessons : [] });
+  const setTab = (t: Tab) => go({ tab: t, lessons: t === 'learn' ? route.lessons : [], feedback: false });
   const toggleLesson = (n: number) =>
-    go({ tab: 'learn', lessons: route.lessons.includes(n) ? route.lessons.filter((x) => x !== n) : [...route.lessons, n].sort() }, false);
+    go({ tab: 'learn', lessons: route.lessons.includes(n) ? route.lessons.filter((x) => x !== n) : [...route.lessons, n].sort(), feedback: false }, false);
 
   const tab = route.tab;
   const label: Record<Tab, [string, string]> = {
@@ -86,8 +70,8 @@ export default function App() {
       </header>
 
       <main className="shell">
-        {tab === 'portfolio' && <PortfolioSheet onLearn={() => go({ tab: 'learn', lessons: [1] })} />}
-        {tab === 'learn' && <LearnSheet open={route.lessons} onToggle={toggleLesson} />}
+        {tab === 'portfolio' && <PortfolioSheet onLearn={() => go({ tab: 'learn', lessons: [1], feedback: false })} />}
+        {tab === 'learn' && <LearnSheet open={route.lessons} onToggle={toggleLesson} feedback={route.feedback} />}
         {tab === 'resume' && <ResumeSheet />}
 
         <footer className="footer">

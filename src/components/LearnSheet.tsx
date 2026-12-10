@@ -5,6 +5,7 @@ import MistyAudio from './misty/MistyAudio';
 import Lesson1 from './learn/Lesson1';
 import Lesson2 from './learn/Lesson2';
 import PythonButton, { type CodeFile } from './learn/PythonButton';
+import FeedbackSection from './learn/FeedbackSection';
 
 // Lesson 3 (CNN) loads its cards and feature-map code only when opened.
 const Lesson3 = lazy(() => import('./learn/Lesson3'));
@@ -158,7 +159,7 @@ const LESSONS: LessonInfo[] = [
 ];
 
 /** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/4). Closed lessons are not rendered. */
-export default function LearnSheet({ open, onToggle }: { open: number[]; onToggle: (n: number) => void }) {
+export default function LearnSheet({ open, onToggle, feedback }: { open: number[]; onToggle: (n: number) => void; feedback: boolean }) {
   const { lang } = useLang();
   const pt = lang === 'pt';
   const i = pt ? 0 : 1;
@@ -229,6 +230,8 @@ export default function LearnSheet({ open, onToggle }: { open: number[]; onToggl
           </Fragment>
         );
       })}
+
+      <FeedbackSection initialOpen={feedback} />
     </div>
   );
 }

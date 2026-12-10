@@ -325,6 +325,72 @@ and shows a blank page.
 
 GitHub Pages is free for public repositories.
 
+## Lesson feedback (anonymous)
+
+Visitors can leave anonymous feedback on any lesson from the bottom of the **Learn with me** tab
+(`#learn/feedback`). The system is event-driven and never stores anything identifying.
+
+### How it works
+
+1. **Browser form** → visitor fills in lesson, optional score (1–5), and text (1–2000 chars). A hidden
+   honeypot field catches bots. If `VITE_FEEDBACK_ENDPOINT` is not set at build time, the form says
+   "submission not yet configured" and disables the submit button.
+2. **Cloudflare Worker** (`relay/feedback-worker/`) → validates the payload, strips control characters,
+   silently drops honeypot submissions (200), and dispatches a `repository_dispatch` event to GitHub
+   Actions. No IP, user-agent, or any identifying data is forwarded.
+3. **GitHub Actions** (`.github/workflows/feedback.yml`) → triggered by `repository_dispatch` (type
+   `feedback`) or `workflow_dispatch`. Passes the payload via `env:` (never interpolated in `run:`), runs
+   `scripts/feedback/save.mjs` which re-validates with the same module, generates a server-side ID, writes
+   `feedback/<id>.json` and regenerates `feedback/index.json` on the `feedback` branch.
+4. **Viewer** → "See feedback" fetches `index.json` from the GitHub API (`?ref=feedback`,
+   `Accept: application/vnd.github.raw+json`). Newest first, with lesson, score (stars), date, and plain
+   text (React escaping, no `dangerouslySetInnerHTML`).
+5. **Local deletion** → `scripts/feedback/apagar.mjs` works in a temporary clone of the `feedback` branch
+   (never touches the working tree). `--limpar-historico` replaces the branch with an orphan commit
+   (force-push only to `refs/heads/feedback`). Note: GitHub may keep unreachable objects for a while.
+
+### npm scripts
+
+```bash
+npm run feedback:listar                     # list all feedback entries
+npm run feedback:apagar -- --id <id>        # delete specific entries
+npm run feedback:apagar -- --todos --sim    # delete all (skip confirmation)
+npm run feedback:apagar -- --todos --limpar-historico --sim  # delete all + rewrite branch history
+```
+
+### Setup (one time)
+
+1. Create a **fine-grained GitHub PAT** limited to `RicksonLivio/CoffeeAI` with only
+   **Contents: Read and write** permission.
+2. Deploy the Cloudflare Worker:
+   ```bash
+   cd relay/feedback-worker
+   npx wrangler login
+   npx wrangler secret put GITHUB_TOKEN   # paste the PAT
+   npx wrangler deploy
+   ```
+3. Set the **repository Actions variable** `FEEDBACK_ENDPOINT` to the Worker URL
+   (e.g. `https://coffeeai-feedback.xxx.workers.dev`) in
+   **GitHub → Settings → Secrets and variables → Actions → Variables**.
+
+The next push to `main` will build the site with the endpoint configured.
+
+### Key files
+
+| Path | Purpose |
+|---|---|
+| `src/components/learn/FeedbackSection.tsx` | React form + viewer component |
+| `src/lib/route.ts` | Hash routing with `#learn/feedback` support |
+| `relay/feedback-worker/worker.js` | Cloudflare Worker relay |
+| `relay/feedback-worker/validate.js` | Shared validation (worker + Actions) |
+| `relay/feedback-worker/wrangler.toml` | Worker config (no secrets) |
+| `relay/feedback-worker/README.md` | Deploy guide (Portuguese) |
+| `.github/workflows/feedback.yml` | Save feedback on the `feedback` branch |
+| `scripts/feedback/save.mjs` | Write feedback file + regenerate index |
+| `scripts/feedback/lib.mjs` | Shared: ID generation, index regeneration |
+| `scripts/feedback/apagar.mjs` | Local deletion tool |
+| `tests/feedback-*.test.ts`, `tests/route.test.ts` | Tests for all modules |
+
 ## Credits
 
 Pokémon card images and names belong to Nintendo, Creatures and GAME FREAK (lesson 3 card pictures via the
