@@ -96,10 +96,10 @@ export const JOBS: Job[] = [
   },
   {
     period: { en: 'Jul 2024 – Dec 2025', pt: 'jul 2024 – dez 2025' },
-    company: 'Cognitivo.AI',
+    company: 'Petz',
     role: 'Senior Data Scientist',
     items: [
-      { en: 'Built demand forecasting per product and store for Petz Group (Prophet, ARIMA, deep learning with zero-inflated negative binomial).', pt: 'Construiu previsão de demanda por produto e loja para o Grupo Petz (Prophet, ARIMA, deep learning com binomial negativa inflada de zeros).' },
+      { en: 'Built demand forecasting per product and store (Prophet, ARIMA, deep learning with zero-inflated negative binomial).', pt: 'Construiu previsão de demanda por produto e loja (Prophet, ARIMA, deep learning com binomial negativa inflada de zeros).' },
       { en: 'Developed WhatsApp product-search AI agents (LangGraph, Snowflake Cortex) and used Whisper to extract demand from customer audio.', pt: 'Desenvolveu agentes de IA de busca de produtos no WhatsApp (LangGraph, Snowflake Cortex) e usou o Whisper para extrair demanda de áudios de clientes.' },
       { en: 'Served models and LLM pipelines with FastAPI, built Streamlit dashboards, tracked code and models with GitHub and MLflow.', pt: 'Serviu modelos e pipelines de LLM com FastAPI, criou dashboards em Streamlit e versionou código e modelos com GitHub e MLflow.' },
     ],
@@ -202,8 +202,8 @@ export const STORY: { title: T; text: T }[] = [
   {
     title: { en: 'Level 3 · Models in production', pt: 'Fase 3 · Modelos em produção' },
     text: {
-      en: 'At Sólides, a churn model cut monthly churn from 10% to 4%. At Cognitivo.AI, demand forecasting saved R$250,000 per quarter and WhatsApp agents raised conversion by 10%. At Globo, a fine-tuned Gemini classified user comments every day on Cloud Run.',
-      pt: 'Na Sólides, um modelo de churn levou o churn mensal de 10% para 4%. Na Cognitivo.AI, a previsão de demanda economizou R$ 250.000 por trimestre e agentes no WhatsApp aumentaram a conversão em 10%. Na Globo, um Gemini ajustado classificou comentários de usuários todos os dias no Cloud Run.',
+      en: 'At Sólides, a churn model cut monthly churn from 10% to 4%. At Petz, demand forecasting saved R$250,000 per quarter and WhatsApp agents raised conversion by 10%. At Globo, a fine-tuned Gemini classified user comments every day on Cloud Run.',
+      pt: 'Na Sólides, um modelo de churn levou o churn mensal de 10% para 4%. Na Petz, a previsão de demanda economizou R$ 250.000 por trimestre e agentes no WhatsApp aumentaram a conversão em 10%. Na Globo, um Gemini ajustado classificou comentários de usuários todos os dias no Cloud Run.',
     },
   },
   {
