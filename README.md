@@ -12,7 +12,7 @@ reference screen in [`docs/design/megaman_theme.png`](docs/design/megaman_theme.
 | Tab | What it has |
 |---|---|
 | **01 Portfolio** | hero with photo, story as a quest log, work history timeline, skill gauges, certificates, academic experience (the Neural Fourier Head master's research and the ICEIS 2025 paper, with download and links), education (with View / Download buttons for the Statistics diploma, `public/Diploma_Estatistica_Rickson_Gaspar.pdf`) and contact |
-| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1`, `#learn/2`, `#learn/3` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture |
+| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1`, `#learn/2`, `#learn/3`, `#learn/4` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture. Lesson 4: the Neural Fourier Head (NFH), spectral decomposition for interpretable forecasting |
 | **03 Resume** | the PDF in the page, with download |
 
 The resume (`public/Resume_updated_2026.pdf`) can also be downloaded from the top bar on every tab.
@@ -202,6 +202,35 @@ gradient −2.25 and the update 2 → 2.225) and finds the cause: a colour-only 
 mostly reads the card colour. 16 questions, 10 XP each. `src/lib/game3.ts` builds the encounters and
 `tests/game3.test.ts` checks them against the model and the cards.
 
+### Lesson 4: the Neural Fourier Head
+
+Lesson 4 (`src/components/learn/Lesson4.tsx`, loaded only when opened) teaches spectral decomposition and
+interpretability for time-series forecasting, using a synthetic Pokémon example:
+
+1. **The problem and the series:** Nurse Joy at the Pallet Pokémon Center wants to know how many Pokémon
+   will arrive in the next 24 hours (H = 8 readings). The input is a window of L = 4 readings of two
+   variables: trainers in town and sun.
+2. **The bases P and F:** the trend basis (polynomial) and the Fourier basis (sinusoids), with the Gram
+   matrix P Pᵀ and its 2×2 inverse.
+3. **Removing the line from the cycles:** orthogonalization Π_T, the polynomial part α of each row of F,
+   the seasonal basis F̃ = F(I − Π_T), and the residual basis Q via Gram–Schmidt.
+4. **Decomposing the forecast:** the three identification formulas (θ_T, θ_S, u) with explicit
+   calculations, the reconstruction T + S + R = ŷ, amplitudes and phases.
+5. **Energy balance:** ε_T + ε_S + ε_R = 1 on the centered forecast, the harmonic shares, the contrast
+   with non-orthogonal decomposition (cross terms), and the N-BEATS-I ambiguity.
+6. **NFH ↔ dense layer:** the hand-made backbone, the NFH weight matrix W (blocks W_T, W_S, W_R), the
+   conversion W' = MW with round-trip verification.
+7. **Where each part comes from:** Integrated Gradients for g_T (mean level) and g_S (seasonality energy),
+   by lag and by variable, and the warning about a single functional conflating the two questions.
+8. **A shock at 03h:** adding +3 Pokémon and seeing how the decomposition changes (ε_R > 0).
+9. **A formal guarantee:** the abductive explanation with gains δ, cumulative Γ, the greedy order, the
+   minimal sufficient set A, and the comparison with the IG order. The guarantee holds at the last layer
+   and is relative to the box, not in the input variables.
+
+All numbers come from `src/lib/nfh.ts` (765 lines, no dependencies), which is checked by
+`tests/nfh.test.ts` (70 tests) against a fixture computed independently in Python
+(`tests/fixtures/nfh_referencia.json`). No hard-coded numerals in prose except small integers (H, L, d, q, K).
+
 ### Python examples
 
 Each lesson ends with a **Python code example** button (with a Mega Man style burst of yellow orbs on
@@ -216,9 +245,11 @@ click) that downloads a plain-Python simulation, no extra libraries:
 | `public/code/cnn_pokemon.py` | lesson 3: block convolution with padding/stride, the three poolings, the hand backprop, and the Pokédex classifying the 24 test cards with the site's weights (downloads them; `--dir` for local files) |
 | `public/code/cnn_pokemon_torch.py` | the same network with `nn.Conv2d`/`nn.MaxPool2d`/`nn.Linear`: loads the site's weights, checks the hand gradient against autograd, trains from scratch |
 | `public/code/mlp_pokemon_torch.py` | manual PyTorch with matrices (prints X, W, Z, A, δ and gradients, checked against autograd) and a quick `nn.Sequential` + `CrossEntropyLoss` + `SGD` version, 1 and 2 hidden layers, with metrics |
+| `public/code/nfh_pokemon.py` | lesson 4: all 9 parts (bases, orthogonalization, decomposition, energy, conversion, IG, shock, abductive) with explicit calculations |
+| `public/code/nfh_pokemon_torch.py` | backbone as `nn.Linear`, NFH as `nn.Module`, conversion, IG via `torch.autograd` with Riemann sum checked against the exact value |
 
 The `*_torch.py` files need `pip install torch`. `tests/python-scripts.test.ts` runs the scripts and
-checks their output against the lesson numbers (all eight; the PyTorch ones are skipped where torch is not installed;
+checks their output against the lesson numbers (all ten; the PyTorch ones are skipped where torch is not installed;
 `PYTHON_TORCH=/path/to/python npm test` points them at another interpreter).
 
 Lesson 2 also reports, at the chosen epoch, the confusion matrix, accuracy, precision, recall (sensitivity),
@@ -243,6 +274,7 @@ src/lib/mlp.ts                               the MLP: hand-made step network, si
 src/lib/deep.ts                              any number of hidden layers: epochs, gradients, history
 src/lib/landscape.ts                         toy error surface with a local and a global minimum
 src/lib/cnn.ts                               the CNN: convolution, ReLU, pooling, backprop, training, lesson-3 examples
+src/lib/nfh.ts                               the NFH: bases, decomposition, energy, conversion, IG, abductive
 src/lib/model.ts                             builds the cached model (config, samples, full trace, final weights)
 scripts/export-model.ts                      writes public/models/{perceptron_pokemon,mlp_pokemon,mlp2_pokemon}/model.json
 tests/cached-model.test.ts                   fails if a JSON no longer matches the code
@@ -253,7 +285,7 @@ yourself" section always trains live, since it takes microseconds.
 
 | Path | Contents |
 |---|---|
-| `src/App.tsx` | top bar, tabs with hash routing (`#portfolio`, `#learn/1,2,3`, `#resume`), EN/PT switch |
+| `src/App.tsx` | top bar, tabs with hash routing (`#portfolio`, `#learn/1,2,3,4`, `#resume`), EN/PT switch |
 | `src/content/profile.ts` | all portfolio text, in English and Portuguese, taken from the resume, the NFH README and the ICEIS 2025 paper |
 | `src/components/PortfolioSheet.tsx`, `ResumeSheet.tsx` | portfolio and resume tabs |
 | `src/components/LearnSheet.tsx` | lesson index with collapsible lessons |

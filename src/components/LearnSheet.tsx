@@ -8,10 +8,12 @@ import PythonButton, { type CodeFile } from './learn/PythonButton';
 
 // Lesson 3 (CNN) loads its cards and feature-map code only when opened.
 const Lesson3 = lazy(() => import('./learn/Lesson3'));
+// Lesson 4 (NFH) loads its spectral decomposition code only when opened.
+const Lesson4 = lazy(() => import('./learn/Lesson4'));
 
 
 interface LessonInfo {
-  n: 1 | 2 | 3;
+  n: 1 | 2 | 3 | 4;
   title: [string, string];
   summary: [string, string];
   Body: React.ComponentType;
@@ -118,15 +120,44 @@ const LESSONS: LessonInfo[] = [
         label: ['PyTorch', 'PyTorch'],
         about: [
           'A mesma rede com nn.Conv2d, nn.MaxPool2d e nn.Linear: confere que os pesos do site dão as mesmas probabilidades, compara o gradiente da convolução com o autograd e treina do zero com aumento de dados.',
-          'The same network with nn.Conv2d, nn.MaxPool2d and nn.Linear: checks that the site’s weights give the same probabilities, compares the convolution gradient with autograd and trains from scratch with data augmentation.',
+          'The same network with nn.Conv2d, nn.MaxPool2d and nn.Linear: checks that the site\'s weights give the same probabilities, compares the convolution gradient with autograd and trains from scratch with data augmentation.',
         ],
         run: 'pip install torch && python3 cnn_pokemon_torch.py',
       },
     ],
   },
+  {
+    n: 4,
+    title: ['A Neural Fourier Head (NFH)', 'The Neural Fourier Head (NFH)'],
+    summary: [
+      'A Pokédex de previsão explica de que é feita a previsão (tendência, sazonalidade, resíduo) e de onde vem cada parte, com cálculos explícitos passo a passo.',
+      'The forecasting Pokédex explains what the forecast is made of (trend, seasonality, residual) and where each part comes from, with explicit step-by-step calculations.',
+    ],
+    Body: Lesson4,
+    code: [
+      {
+        file: 'nfh_pokemon.py',
+        label: ['sem bibliotecas', 'no libraries'],
+        about: [
+          'Python puro: as bases, a ortogonalização, a decomposição, o balanço de energia, a conversão NFH ↔ densa, os Integrated Gradients, o choque e a explicação abdutiva.',
+          'Plain Python: the bases, orthogonalization, decomposition, energy balance, NFH ↔ dense conversion, Integrated Gradients, the shock and the abductive explanation.',
+        ],
+        run: 'python3 nfh_pokemon.py',
+      },
+      {
+        file: 'nfh_pokemon_torch.py',
+        label: ['PyTorch', 'PyTorch'],
+        about: [
+          'O backbone como nn.Linear, a NFH como módulo, a conversão, e IG via torch.autograd com soma de Riemann conferida contra o valor exato.',
+          'The backbone as nn.Linear, the NFH as a module, the conversion, and IG via torch.autograd with Riemann sum checked against the exact value.',
+        ],
+        run: 'pip install torch && python3 nfh_pokemon_torch.py',
+      },
+    ],
+  },
 ];
 
-/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3). Closed lessons are not rendered. */
+/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/4). Closed lessons are not rendered. */
 export default function LearnSheet({ open, onToggle }: { open: number[]; onToggle: (n: number) => void }) {
   const { lang } = useLang();
   const pt = lang === 'pt';
@@ -188,9 +219,13 @@ export default function LearnSheet({ open, onToggle }: { open: number[]; onToggl
               </div>
             )}
           </section>
-          {/* Misty's audio and the mini-game of each lesson sit right after it, indented under it. */}
-          <MistyAudio lesson={l.n} />
-          <GameCard phase={l.n} onLesson={openLesson} />
+          {/* Misty's audio and the mini-game exist only for lessons 1–3. */}
+          {l.n <= 3 && (
+            <>
+              <MistyAudio lesson={l.n as 1 | 2 | 3} />
+              <GameCard phase={l.n as 1 | 2 | 3} onLesson={openLesson} />
+            </>
+          )}
           </Fragment>
         );
       })}

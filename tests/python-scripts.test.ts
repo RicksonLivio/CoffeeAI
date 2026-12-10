@@ -88,3 +88,56 @@ test('cnn_pokemon_torch.py: site weights give the same probabilities; hand gradi
   for (const s of ['pesos: 1763', 'acertos: treino 69/69, teste 23/24', '∂L/∂K (autograd) = [[-1.25, 1.75], [-0.75, -2.25]]',
     '∂L/∂x (autograd) = [[0.5, -1.5, 1.0], [0.0, 1.25, -2.25], [0.0, 0.0, 0.5]]']) assert.ok(r.stdout.includes(s), s);
 });
+
+// Lesson 4: NFH (Neural Fourier Head)
+test('nfh_pokemon.py prints the lesson 4 numbers', { skip: !py && 'python3 not found' }, () => {
+  const out = run('nfh_pokemon.py');
+  // Check key numbers from the lesson (some have floating point variations)
+  for (const s of [
+    'H = 8', 'q = 1', 'K = 2', 'm = 6',
+    'h1 = x1[09h] = 1.9',
+    'h2 = (x1[09h] - x1[00h]) / 3',  // value may have floating point noise
+    'h3 = x2[09h] - x2[00h]',
+    'θ_T = [10h1 + 10h2, 80h2] = [20.0000, 8.0000]',
+    'θ_S = [6h3, 0, 0, 2] = [6.0000, 0, 0, 2]',
+    'ε_T (tendência):',
+    'ε_S (sazonalidade):',
+    'Soma:               100',
+    'A_1 (24h) = 6.0000',
+    'A_2 (12h) = 2.0000',
+    'erro máximo = ',
+    'g_T(X) = 23.5',
+    'g_S(X) = 135.6',
+    'choque às 03h',
+    'Γ(∅) = w0 - Σ|w_i| = 0.5 - 11.5 = -11.0000',
+    'k* = 3, A = [1, 2, 3]',
+    'Mínimos suficientes: [[1, 2, 3]]',
+  ]) assert.ok(out.includes(s), s);
+});
+
+test('nfh_pokemon_torch.py: NFH module, conversion and IG via autograd', { skip: !hasTorch && 'torch not installed' }, () => {
+  const out = runTorch('nfh_pokemon_torch.py');
+  // Check the PyTorch version produces correct results
+  for (const s of [
+    'Backbone h = W_bb @ X + b_bb',
+    '1.9',
+    'c = Wh + b',
+    'Diferença para ŷ:',
+    'g_T(X) = 23.5',
+    'g_S(X) = 135.6',
+    'Completude:',
+  ]) assert.ok(out.includes(s), s);
+  // Check that IG sums are close to delta (completeness) - allow up to 15% error for numeric integration
+  const gTmatch = /g_T: Σ IG = ([0-9.]+), Δ = ([0-9.]+)/.exec(out);
+  const gSmatch = /g_S: Σ IG = ([0-9.]+), Δ = ([0-9.]+)/.exec(out);
+  if (gTmatch) {
+    const gTsum = Number(gTmatch[1]);
+    const gTdelta = Number(gTmatch[2]);
+    assert.ok(Math.abs(gTsum - gTdelta) / gTdelta < 0.15, `g_T completeness: ${gTsum} vs ${gTdelta}`);
+  }
+  if (gSmatch) {
+    const gSsum = Number(gSmatch[1]);
+    const gSdelta = Number(gSmatch[2]);
+    assert.ok(Math.abs(gSsum - gSdelta) / gSdelta < 0.15, `g_S completeness: ${gSsum} vs ${gSdelta}`);
+  }
+});

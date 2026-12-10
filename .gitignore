@@ -20,3 +20,8 @@ new_files/cards/
 # local material: originals of the diploma and the paper (published copies are in public/),
 # lesson-2 teaching PDF and script, and cards
 new_files/
+
+# Tokens and secrets kept locally (never commit)
+feedback_token.txt
+*.token
+.dev.vars
