@@ -26,7 +26,7 @@ async function setupBareRepo() {
 
   await mkdir(join(workDir, 'feedback'), { recursive: true });
   const entry1 = { id: '20260101000000_aabbccdd', criado_em: '2026-01-01T00:00:00.000Z', aula: 'Geral', nota: 3, texto: 'First' };
-  const entry2 = { id: '20260601000000_11223344', criado_em: '2026-06-01T00:00:00.000Z', aula: 'Aula 1 · Perceptron', nota: null, texto: 'Second' };
+  const entry2 = { id: '20260601000000_11223344', criado_em: '2026-06-01T00:00:00.000Z', aula: 'Aula 1 · Perceptron e MLP', nota: null, texto: 'Second' };
   await writeFile(join(workDir, 'feedback', `${entry1.id}.json`), JSON.stringify(entry1));
   await writeFile(join(workDir, 'feedback', `${entry2.id}.json`), JSON.stringify(entry2));
   await writeFile(join(workDir, 'feedback', 'index.json'), JSON.stringify([entry2, entry1]));

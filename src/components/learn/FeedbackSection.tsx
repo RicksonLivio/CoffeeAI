@@ -5,10 +5,10 @@ const ENDPOINT = import.meta.env.VITE_FEEDBACK_ENDPOINT || '';
 
 const AULAS = [
   'Aula 0 · Introdução à IA',
-  'Aula 1 · Perceptron',
-  'Aula 2 · MLP',
-  'Aula 3 · CNN',
-  'Aula 4 · NFH',
+  'Aula 1 · Perceptron e MLP',
+  'Aula 2 · CNN',
+  'Aula 3 · Séries temporais',
+  'Aula 4 · RNN',
   'Geral',
 ];
 

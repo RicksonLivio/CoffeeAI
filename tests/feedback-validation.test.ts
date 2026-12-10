@@ -14,9 +14,9 @@ test('validate: accept valid payload with nota', () => {
 });
 
 test('validate: accept valid payload without nota', () => {
-  const r = validateFeedback({ aula: 'Aula 1 · Perceptron', texto: 'Nice' });
+  const r = validateFeedback({ aula: 'Aula 1 · Perceptron e MLP', texto: 'Nice' });
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data, { aula: 'Aula 1 · Perceptron', nota: null, texto: 'Nice' });
+  assert.deepEqual(r.data, { aula: 'Aula 1 · Perceptron e MLP', nota: null, texto: 'Nice' });
 });
 
 test('validate: accept all valid aulas', () => {

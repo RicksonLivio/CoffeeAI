@@ -82,7 +82,7 @@ test('save.mjs: saves a valid feedback and regenerates index', async () => {
   const fbDir = join(dir, 'feedback');
   await mkdir(fbDir, { recursive: true });
   try {
-    const payload = JSON.stringify({ aula: 'Aula 2 · MLP', nota: 5, texto: 'Awesome lesson!' });
+    const payload = JSON.stringify({ aula: 'Aula 2 · CNN', nota: 5, texto: 'Awesome lesson!' });
     execSync(
       `node ${join(process.cwd(), 'scripts/feedback/save.mjs')}`,
       {
@@ -93,7 +93,7 @@ test('save.mjs: saves a valid feedback and regenerates index', async () => {
     );
     const index = JSON.parse(await readFile(join(fbDir, 'index.json'), 'utf-8'));
     assert.equal(index.length, 1);
-    assert.equal(index[0].aula, 'Aula 2 · MLP');
+    assert.equal(index[0].aula, 'Aula 2 · CNN');
     assert.equal(index[0].nota, 5);
     assert.equal(index[0].texto, 'Awesome lesson!');
     assert.match(index[0].id, /^\d{14}_[0-9a-f]{8}$/);
