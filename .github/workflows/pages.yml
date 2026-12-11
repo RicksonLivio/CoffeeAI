@@ -44,3 +44,26 @@ jobs:
           git add -A
           git commit -q -m "Deploy ${GITHUB_SHA::7} from main"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+
+  # After a successful deploy, tag what is live as vX.Y.Z and publish a GitHub Release.
+  # Bump rules are in scripts/release/next-version.mjs: patch by default, minor for "Lesson N"/"Aula N"
+  # commits or [minor], major for [major]; [skip release] on the newest commit skips it.
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: next
+        run: node scripts/release/next-version.mjs "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+      - name: Create tag and release
+        if: steps.next.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: v${{ steps.next.outputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "$VERSION already exists, nothing to do"; exit 0
+          fi
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

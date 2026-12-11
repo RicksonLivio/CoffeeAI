@@ -397,6 +397,20 @@ Pokémon card images and names belong to Nintendo, Creatures and GAME FREAK (les
 Pokémon TCG API, images.pokemontcg.io); Mega Man Battle Network
 belongs to Capcom. They are used here for teaching, with no commercial purpose.
 
+## Releases
+
+Every successful deploy of `main` is tagged `vX.Y.Z` and published as a GitHub Release with the list of
+commits since the previous tag (job `release` in `.github/workflows/pages.yml`, rules in
+`scripts/release/next-version.mjs`):
+
+- **patch** (1.0.0 → 1.0.1): the default for fixes and small changes;
+- **minor** (1.0.1 → 1.1.0): a commit whose subject starts with `Lesson N` or `Aula N`, or that contains `[minor]`;
+- **major** (1.1.0 → 2.0.0): a commit that contains `[major]`;
+- no release: the newest commit contains `[skip release]`.
+
+The first tag, `v1.0.0`, uses the version in `package.json`. The older `before-lesson3-*` tags are checkpoints,
+not releases, and are ignored.
+
 ## Contributing
 
 Only the owner commits to `main`. A repository ruleset on `main` blocks deletion and force pushes and
