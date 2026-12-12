@@ -28,3 +28,10 @@ coffeeai_feedback_token.txt
 json_coffee_ai_cloudflare.txt
 *.token
 .dev.vars
+
+groq_api_aula.txt
+token_deepseek_api.txt
+*:Zone.Identifier
+
+# lesson 5 source PDF (the published copy is public/rag/resumo-veterinaria.pdf)
+Resumo Medicina Veterinaria RAG.pdf

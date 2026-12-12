@@ -1,0 +1,17 @@
+name = "coffeeai-rag"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+# Secrets (never in this file):
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put DEEPSEEK_API_KEY
+
+# Exact per-IP and per-session limits and the daily DeepSeek token cap (SQLite-backed Durable
+# Object, available on the Workers Free plan).
+[[durable_objects.bindings]]
+name = "COTA"
+class_name = "Cota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Cota"]

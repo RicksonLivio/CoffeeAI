@@ -14,9 +14,14 @@
     "preview": "vite preview",
     "audit": "npm audit --omit=dev",
     "feedback:listar": "node scripts/feedback/apagar.mjs --listar",
-    "feedback:apagar": "node scripts/feedback/apagar.mjs"
+    "feedback:apagar": "node scripts/feedback/apagar.mjs",
+    "rag:demo3d": "node --experimental-strip-types --no-warnings scripts/rag/demo3d.ts",
+    "rag:avaliar": "node --experimental-strip-types --no-warnings scripts/rag/avaliar.ts",
+    "rag:precalcular": "node --experimental-strip-types --no-warnings scripts/rag/precalcular.ts",
+    "rag:perguntas": "node --experimental-strip-types --no-warnings scripts/rag/perguntas.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "katex": "0.19.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",

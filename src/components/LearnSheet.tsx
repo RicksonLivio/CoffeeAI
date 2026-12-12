@@ -9,12 +9,12 @@ import FeedbackSection from './learn/FeedbackSection';
 
 // Lesson 3 (CNN) loads its cards and feature-map code only when opened.
 const Lesson3 = lazy(() => import('./learn/Lesson3'));
-// Lesson 4 (NFH) loads its spectral decomposition code only when opened.
-const Lesson4 = lazy(() => import('./learn/Lesson4'));
+// Lesson 5 (RAG) loads its lab, the 3D chart and the model worker only when opened.
+const Lesson5 = lazy(() => import('./learn/Lesson5'));
 
 
 interface LessonInfo {
-  n: 1 | 2 | 3 | 4;
+  n: 1 | 2 | 3 | 5;
   title: [string, string];
   summary: [string, string];
   Body: React.ComponentType;
@@ -128,37 +128,18 @@ const LESSONS: LessonInfo[] = [
     ],
   },
   {
-    n: 4,
-    title: ['A Neural Fourier Head (NFH)', 'The Neural Fourier Head (NFH)'],
+    n: 5,
+    title: ['RAG: respostas com base nos seus documentos', 'RAG: answers grounded in your documents'],
     summary: [
-      'A Pokédex de previsão explica de que é feita a previsão (tendência, sazonalidade, resíduo) e de onde vem cada parte, com cálculos explícitos passo a passo.',
-      'The forecasting Pokédex explains what the forecast is made of (trend, seasonality, residual) and where each part comes from, with explicit step-by-step calculations.',
+      'Monte um RAG sem escrever código: extraia o texto de um PDF de veterinária, divida em trechos, gere os vetores no navegador, busque, reordene e compare a resposta crua com a resposta com RAG do mesmo modelo.',
+      'Build a RAG pipeline without code: extract the text of a veterinary PDF, split it into chunks, embed them in the browser, search, rerank and compare the raw answer with the RAG answer of the same model. (In Brazilian Portuguese.)',
     ],
-    Body: Lesson4,
-    code: [
-      {
-        file: 'nfh_pokemon.py',
-        label: ['sem bibliotecas', 'no libraries'],
-        about: [
-          'Python puro: as bases, a ortogonalização, a decomposição, o balanço de energia, a conversão NFH ↔ densa, os Integrated Gradients, o choque e a explicação abdutiva.',
-          'Plain Python: the bases, orthogonalization, decomposition, energy balance, NFH ↔ dense conversion, Integrated Gradients, the shock and the abductive explanation.',
-        ],
-        run: 'python3 nfh_pokemon.py',
-      },
-      {
-        file: 'nfh_pokemon_torch.py',
-        label: ['PyTorch', 'PyTorch'],
-        about: [
-          'O backbone como nn.Linear, a NFH como módulo, a conversão, e IG via torch.autograd com soma de Riemann conferida contra o valor exato.',
-          'The backbone as nn.Linear, the NFH as a module, the conversion, and IG via torch.autograd with Riemann sum checked against the exact value.',
-        ],
-        run: 'pip install torch && python3 nfh_pokemon_torch.py',
-      },
-    ],
+    Body: Lesson5,
+    code: [],
   },
 ];
 
-/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/4). Closed lessons are not rendered. */
+/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/5). Closed lessons are not rendered. */
 export default function LearnSheet({ open, onToggle, feedback }: { open: number[]; onToggle: (n: number) => void; feedback: boolean }) {
   const { lang } = useLang();
   const pt = lang === 'pt';
@@ -211,7 +192,7 @@ export default function LearnSheet({ open, onToggle, feedback }: { open: number[
                 <Suspense fallback={<div className="panel">{pt ? 'Carregando a aula…' : 'Loading the lesson…'}</div>}>
                   <l.Body />
                 </Suspense>
-                <PythonButton files={l.code} />
+                {l.code.length > 0 && <PythonButton files={l.code} />}
                 <div className="hero-actions" style={{ justifyContent: 'flex-end' }}>
                   <button className="btn btn--ghost btn--sm" onClick={() => { onToggle(l.n); document.getElementById(`lesson-${l.n}`)?.scrollIntoView(); }}>
                     ▴ {pt ? `Recolher a aula ${l.n}` : `Collapse lesson ${l.n}`}

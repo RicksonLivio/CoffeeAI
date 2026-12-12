@@ -6,6 +6,7 @@ const VALID_AULAS = [
   'Aula 0 · Introdução à IA',
   'Aula 1 · Perceptron e MLP',
   'Aula 2 · CNN',
+  'Aula 5 · RAG',
   'Geral',
 ];
 

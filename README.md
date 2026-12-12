@@ -12,7 +12,7 @@ reference screen in [`docs/design/megaman_theme.png`](docs/design/megaman_theme.
 | Tab | What it has |
 |---|---|
 | **01 Portfolio** | hero with photo, story as a quest log, work history timeline, skill gauges, certificates, academic experience (the Neural Fourier Head master's research and the ICEIS 2025 paper, with download and links), education (with View / Download buttons for the Statistics diploma, `public/Diploma_Estatistica_Rickson_Gaspar.pdf`) and contact |
-| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1`, `#learn/2`, `#learn/3`, `#learn/4` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture. Lesson 4: the Neural Fourier Head (NFH), spectral decomposition for interpretable forecasting |
+| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1`, `#learn/2`, `#learn/3`, `#learn/5` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture. Lesson 5: RAG, a no-code lab that builds a retrieval pipeline over a veterinary PDF and compares the raw and the RAG answer of the same model (in Brazilian Portuguese) |
 | **03 Resume** | the PDF in the page, with download |
 
 The resume (`public/Resume_updated_2026.pdf`) can also be downloaded from the top bar on every tab.
@@ -202,34 +202,60 @@ gradient −2.25 and the update 2 → 2.225) and finds the cause: a colour-only 
 mostly reads the card colour. 16 questions, 10 XP each. `src/lib/game3.ts` builds the encounters and
 `tests/game3.test.ts` checks them against the model and the cards.
 
-### Lesson 4: the Neural Fourier Head
+### Lesson 5: RAG (in Brazilian Portuguese)
 
-Lesson 4 (`src/components/learn/Lesson4.tsx`, loaded only when opened) teaches spectral decomposition and
-interpretability for time-series forecasting, using a synthetic Pokémon example:
+Lesson 5 (`src/components/learn/Lesson5.tsx`, loaded only when opened) teaches retrieval-augmented
+generation with a 9-page veterinary summary (`public/rag/resumo-veterinaria.pdf`, dogs and cats, 18 diseases):
 
-1. **The problem and the series:** Nurse Joy at the Pallet Pokémon Center wants to know how many Pokémon
-   will arrive in the next 24 hours (H = 8 readings). The input is a window of L = 4 readings of two
-   variables: trainers in town and sun.
-2. **The bases P and F:** the trend basis (polynomial) and the Fourier basis (sinusoids), with the Gram
-   matrix P Pᵀ and its 2×2 inverse.
-3. **Removing the line from the cycles:** orthogonalization Π_T, the polynomial part α of each row of F,
-   the seasonal basis F̃ = F(I − Π_T), and the residual basis Q via Gram–Schmidt.
-4. **Decomposing the forecast:** the three identification formulas (θ_T, θ_S, u) with explicit
-   calculations, the reconstruction T + S + R = ŷ, amplitudes and phases.
-5. **Energy balance:** ε_T + ε_S + ε_R = 1 on the centered forecast, the harmonic shares, the contrast
-   with non-orthogonal decomposition (cross terms), and the N-BEATS-I ambiguity.
-6. **NFH ↔ dense layer:** the hand-made backbone, the NFH weight matrix W (blocks W_T, W_S, W_R), the
-   conversion W' = MW with round-trip verification.
-7. **Where each part comes from:** Integrated Gradients for g_T (mean level) and g_S (seasonality energy),
-   by lag and by variable, and the warning about a single functional conflating the two questions.
-8. **A shock at 03h:** adding +3 Pokémon and seeing how the decomposition changes (ε_R > 0).
-9. **A formal guarantee:** the abductive explanation with gains δ, cumulative Γ, the greedy order, the
-   minimal sufficient set A, and the comparison with the IG order. The guarantee holds at the last layer
-   and is relative to the box, not in the input variables.
+1. **The problem:** the same model with and without the document (real answers to "Quem é o Harvey?").
+2. **How a text becomes a vector:** ten cat/dog/other sentences embedded with EmbeddingGemma 2, a 3D PCA
+   chart you can rotate, and the cosine table (`src/content/ragDemo.json`, `npm run rag:demo3d`).
+3. **The pipeline and the lab:** a full-screen, n8n-style canvas (`src/components/learn/rag/RagLab.tsx`).
+   The student drags blocks into two lanes (indexing: document, extraction, chunking, embedding, vector
+   store; query: question, embedding, search, optional reranking, prompt, LLM). A block in the wrong place
+   explains why; each placed block explains what it does, why it sits there, and shows its real output:
+   the PDF preview, plain vs Docling extraction (with the invisible white 3-pt Harvey paragraph, an
+   indirect prompt injection), the chunks, the vectors, the written-out cosine, a 3D view of the chunks
+   and the question, the reranker's moves, the exact prompt, and the raw × RAG answers of the same model
+   side by side, with a history of runs. Users may also upload a `.md`/`.txt` (PDF only as the template).
+4. **What changes the result:** where the answer lands for 9 preset questions in 8 setups, with and without
+   reranking (`src/content/ragAvaliacao.json`, `npm run rag:avaliar`).
+5. **How the big ones do it** (OpenAI file search, Anthropic Contextual Retrieval, PDFs as images in Claude)
+   and **6. Cautions** (hidden text, privacy, measuring retrieval).
 
-All numbers come from `src/lib/nfh.ts` (765 lines, no dependencies), which is checked by
-`tests/nfh.test.ts` (70 tests) against a fixture computed independently in Python
-(`tests/fixtures/nfh_referencia.json`). No hard-coded numerals in prose except small integers (H, L, d, q, K).
+Where each part runs:
+
+- **Extraction:** done beforehand (Docling 2.158 took 69 s on CPU for the 9 pages; plain text by pypdf):
+  `public/rag/extracao_docling.md`, `public/rag/extracao_simples.txt`.
+- **Embeddings and reranking:** in the browser, in a Web Worker (`src/lib/ragModels.worker.ts`) with
+  transformers.js: EmbeddingGemma 2 text model, 4-bit, ~175 MB (`onnx-community/embeddinggemma-2-ONNX`
+  on WebGPU; on WebAssembly a copy whose only change is replacing `GatherBlockQuantized` with standard ops,
+  with the same weights file by SHA-256 and identical vectors), and the mMiniLMv2 mMARCO cross-encoder,
+  8-bit, ~118 MB, loaded only when the reranking block is used. All pinned to a commit.
+- **Precomputed vectors:** for the example PDF, every chunking setup the lab offers (120) and the preset
+  questions are precomputed with the same model (`public/rag/vetores/`, half floats; `npm run
+  rag:precalcular`, `npm run rag:perguntas`), so computers without WebGPU do not wait minutes. A checkbox
+  computes them in the browser instead; custom questions and uploaded files are always computed there.
+- **Vector store and search:** in memory, exact cosine search (`src/lib/rag.ts`, tested in `tests/rag.test.ts`).
+- **LLM:** the Cloudflare Worker `relay/rag-worker` (below) calls Groq (`openai/gpt-oss-20b`) and falls back
+  to DeepSeek (`deepseek-flash`, thinking off) when Groq is rate limited.
+
+### RAG relay (Cloudflare Worker)
+
+`relay/rag-worker/worker.js` (deployed as `coffeeai-rag`, `https://coffeeai-rag.ricksonlivio.workers.dev`)
+receives `{ sessao, pergunta, trechos, modo }` from the lab and runs the raw and the RAG call in parallel on
+the same provider. The API keys are Worker secrets (`GROQ_API_KEY`, `DEEPSEEK_API_KEY`), never in the browser.
+It refuses other origins (403), validates sizes (question ≤ 500 characters, ≤ 8 excerpts, ≤ 12,000 characters),
+limits each session to 8 and each IP to 40 comparisons per minute (Workers Rate Limiting bindings, with an
+in-memory fallback), caches identical requests, and, after a Groq 429, sends that isolate's traffic to
+DeepSeek for the time Groq asks. `tests/rag-worker.test.ts` covers it with the providers mocked. Deploy:
+
+```bash
+cd relay/rag-worker
+npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put DEEPSEEK_API_KEY
+npx wrangler deploy
+```
 
 ### Python examples
 
@@ -245,11 +271,9 @@ click) that downloads a plain-Python simulation, no extra libraries:
 | `public/code/cnn_pokemon.py` | lesson 3: block convolution with padding/stride, the three poolings, the hand backprop, and the Pokédex classifying the 24 test cards with the site's weights (downloads them; `--dir` for local files) |
 | `public/code/cnn_pokemon_torch.py` | the same network with `nn.Conv2d`/`nn.MaxPool2d`/`nn.Linear`: loads the site's weights, checks the hand gradient against autograd, trains from scratch |
 | `public/code/mlp_pokemon_torch.py` | manual PyTorch with matrices (prints X, W, Z, A, δ and gradients, checked against autograd) and a quick `nn.Sequential` + `CrossEntropyLoss` + `SGD` version, 1 and 2 hidden layers, with metrics |
-| `public/code/nfh_pokemon.py` | lesson 4: all 9 parts (bases, orthogonalization, decomposition, energy, conversion, IG, shock, abductive) with explicit calculations |
-| `public/code/nfh_pokemon_torch.py` | backbone as `nn.Linear`, NFH as `nn.Module`, conversion, IG via `torch.autograd` with Riemann sum checked against the exact value |
 
 The `*_torch.py` files need `pip install torch`. `tests/python-scripts.test.ts` runs the scripts and
-checks their output against the lesson numbers (all ten; the PyTorch ones are skipped where torch is not installed;
+checks their output against the lesson numbers (all eight; the PyTorch ones are skipped where torch is not installed;
 `PYTHON_TORCH=/path/to/python npm test` points them at another interpreter).
 
 Lesson 2 also reports, at the chosen epoch, the confusion matrix, accuracy, precision, recall (sensitivity),
@@ -265,7 +289,7 @@ right.
 Same front-end stack and conventions as the web app of my master's dissertation (Neural Fourier Head):
 React 18 + TypeScript + Vite 6, charts with Recharts, pinned versions, `npm ci`, `ignore-scripts=true`.
 
-There is **no backend**. Like the NFH app, which loads trained weights from versioned files instead of
+There is **no backend** apart from two small Cloudflare Workers (lesson feedback and the RAG lesson's LLM relay). Like the NFH app, which loads trained weights from versioned files instead of
 retraining, the lesson reads a **cached model**:
 
 ```
@@ -274,7 +298,8 @@ src/lib/mlp.ts                               the MLP: hand-made step network, si
 src/lib/deep.ts                              any number of hidden layers: epochs, gradients, history
 src/lib/landscape.ts                         toy error surface with a local and a global minimum
 src/lib/cnn.ts                               the CNN: convolution, ReLU, pooling, backprop, training, lesson-3 examples
-src/lib/nfh.ts                               the NFH: bases, decomposition, energy, conversion, IG, abductive
+src/lib/rag.ts                               RAG: chunking, cosine, exact search, PCA to 3D, the prompt, preset questions
+src/lib/ragModels.ts, ragModels.worker.ts    RAG: the browser models (Web Worker) and the call to the relay
 src/lib/model.ts                             builds the cached model (config, samples, full trace, final weights)
 scripts/export-model.ts                      writes public/models/{perceptron_pokemon,mlp_pokemon,mlp2_pokemon}/model.json
 tests/cached-model.test.ts                   fails if a JSON no longer matches the code

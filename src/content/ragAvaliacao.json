@@ -1,0 +1,257 @@
+{
+ "modelo": "onnx-community/embeddinggemma-2-ONNX",
+ "reranker": "SugoLabs/mmarco-mMiniLMv2-L12-H384-v1",
+ "perguntas": [
+  "Quem é o Harvey?",
+  "Qual doença causa diarreia com sangue em filhotes de cachorro?",
+  "Como se confirma o diagnóstico de cinomose?",
+  "Qual é o tratamento de escolha da piometra?",
+  "Como o vírus da imunodeficiência felina passa de um gato para outro?",
+  "Quanto tempo o vírus da panleucopenia resiste no ambiente?",
+  "Quais doenças da tabela são zoonoses?",
+  "O que é PUPD?",
+  "Qual é a dose de insulina para um cão diabético?"
+ ],
+ "linhas": [
+  {
+   "extracao": "simples",
+   "estrategia": "fixo",
+   "tamanho": 300,
+   "sobreposicao": 0,
+   "contexto": false,
+   "trechos": 70,
+   "busca": [
+    "1",
+    "2",
+    "5",
+    "-",
+    "1",
+    "2",
+    "8",
+    "1",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "6",
+    "-",
+    "3",
+    "1",
+    "1",
+    "2",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "simples",
+   "estrategia": "fixo",
+   "tamanho": 700,
+   "sobreposicao": 100,
+   "contexto": false,
+   "trechos": 34,
+   "busca": [
+    "1",
+    "1",
+    "2",
+    "4",
+    "1",
+    "2",
+    "6",
+    "2",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "4",
+    "2",
+    "1",
+    "1",
+    "4",
+    "2",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "simples",
+   "estrategia": "frases",
+   "tamanho": 700,
+   "sobreposicao": 0,
+   "contexto": false,
+   "trechos": 33,
+   "busca": [
+    "1",
+    "1",
+    "-",
+    "2",
+    "1",
+    "2",
+    "1",
+    "2",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "-",
+    "2",
+    "4",
+    "1",
+    "1",
+    "1",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "simples",
+   "estrategia": "fixo",
+   "tamanho": 1500,
+   "sobreposicao": 200,
+   "contexto": false,
+   "trechos": 16,
+   "busca": [
+    "1",
+    "1",
+    "7",
+    "2",
+    "3",
+    "1",
+    "1",
+    "8",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "7",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "docling",
+   "estrategia": "fixo",
+   "tamanho": 700,
+   "sobreposicao": 100,
+   "contexto": false,
+   "trechos": 36,
+   "busca": [
+    "1",
+    "1",
+    "2",
+    "6",
+    "1",
+    "2",
+    "1",
+    "1",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "4",
+    "3",
+    "1",
+    "1",
+    "2",
+    "1",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "docling",
+   "estrategia": "secoes",
+   "tamanho": 900,
+   "sobreposicao": 0,
+   "contexto": false,
+   "trechos": 37,
+   "busca": [
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "1",
+    "1",
+    "n/a"
+   ],
+   "rerank": [
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "1",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "docling",
+   "estrategia": "secoes",
+   "tamanho": 900,
+   "sobreposicao": 0,
+   "contexto": true,
+   "trechos": 37,
+   "busca": [
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "n/a"
+   ],
+   "rerank": [
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "1",
+    "n/a"
+   ]
+  },
+  {
+   "extracao": "docling",
+   "estrategia": "secoes",
+   "tamanho": 400,
+   "sobreposicao": 0,
+   "contexto": false,
+   "trechos": 77,
+   "busca": [
+    "1",
+    "1",
+    "3",
+    "1",
+    "-",
+    "2",
+    "2",
+    "2",
+    "n/a"
+   ],
+   "rerank": [
+    "1",
+    "1",
+    "9",
+    "2",
+    "-",
+    "1",
+    "3",
+    "1",
+    "n/a"
+   ]
+  }
+ ]
+}
