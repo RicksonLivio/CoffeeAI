@@ -108,8 +108,65 @@ def tabela_aval_curta(av):
     return f'<table class="t"><tr><th>extração</th><th>chunking</th><th>busca 768</th><th>busca 256</th><th>+ rerank</th></tr>{linhas}</table>'
 
 
+def passo_toy(toy, com_trecho):
+    """Same toy forward pass as src/lib/ragAtencao.ts (tests/ragAtencao.test.ts checks its numbers)."""
+    import math
+    ctx = (toy["trecho"] if com_trecho else []) + toy["pergunta"]
+    q = toy["consulta"]["q"]
+    dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+    def softmax(xs):
+        m = max(xs); e = [math.exp(x - m) for x in xs]; t = sum(e)
+        return [x / t for x in e]
+    att = softmax([dot(q, c["k"]) / math.sqrt(len(q)) for c in ctx])
+    h = [sum(a * c["v"][j] for a, c in zip(att, ctx)) for j in range(len(q))]
+    neur = [(n["nome"], dot(n["w"], h) + n["b"]) for n in toy["neuronios"]]
+    acts = [max(0.0, s) for _, s in neur]
+    p = softmax([dot(o["w"], acts) for o in toy["saida"]])
+    return {"ctx": ctx, "att": att, "h": h, "neur": neur, "acts": acts, "p": list(zip([o["t"] for o in toy["saida"]], p))}
+
+
+def n3(x):
+    return f"{x:.3f}".replace(".", ",").replace("-", "−")
+
+
+def pc(x):
+    return f"{x * 100:.1f}".replace(".", ",") + "%"
+
+
+def toy_tabela(toy, slide=False):
+    a, b = passo_toy(toy, False), passo_toy(toy, True)
+    nt = len(toy["trecho"])
+    def atencao(r, com):
+        partes = []
+        for i, (c, x) in enumerate(zip(r["ctx"], r["att"])):
+            cls = "trecho" if com and i < nt else ""
+            partes.append(f'<span class="att {cls}">{html.escape(c["t"])} {n3(x)}</span>')
+        return " ".join(partes)
+    linhas = [
+        ("atenção de “PUPD”", atencao(a, False), atencao(b, True)),
+        ("atenção no trecho", "—", pc(sum(b["att"][:nt]))),
+        ("h = Σ atenção × v", f"({n3(a['h'][0])}; {n3(a['h'][1])})", f"({n3(b['h'][0])}; {n3(b['h'][1])})"),
+    ]
+    for i, (nome, _) in enumerate(a["neur"]):
+        f = lambda r: f"{n3(r['neur'][i][1])} → " + (f'<b class="aceso">{n3(r["acts"][i])} aceso</b>' if r["acts"][i] > 0 else '<span class="apagado">0 apagado</span>')
+        linhas.append((f"neurônio “{nome}”", f(a), f(b)))
+    for j, (t, _) in enumerate(a["p"]):
+        linhas.append((f"P(próxima = “{t}”)", pc(a["p"][j][1]), pc(b["p"][j][1])))
+    corpo = "".join(f"<tr><td>{x}</td><td>{y}</td><td>{z}</td></tr>" for x, y, z in linhas)
+    return f'<table class="t toy"><tr><th></th><th>pergunta comum</th><th>com o trecho (RAG)</th></tr>{corpo}</table>'
+
+
+def toy_resumo(toy):
+    a, b = passo_toy(toy, False), passo_toy(toy, True)
+    nt = len(toy["trecho"])
+    return (f"Sem o trecho, quase toda a atenção de “PUPD” fica nele mesmo ({n3(a['att'][-1])}), o neurônio “sigla de programa de saúde” acende "
+            f"e o modelo aposta em “Programa” ({pc(a['p'][1][1])}): é o chute. Com o trecho antes da pergunta, {pc(sum(b['att'][:nt]))} da atenção "
+            f"vai para “poliúria”, “polidipsia”, “urinar” e “beber”, o h muda de lado, o neurônio “urina e sede” acende, o outro apaga, "
+            f"e “poliúria” passa a {pc(b['p'][0][1])}. Nenhum peso mudou: os mesmos números de W, b, q, k e v.")
+
+
 def valores() -> dict:
-    av, demo, tk = ler("ragAvaliacao.json"), ler("ragDemo.json"), ler("ragTokens.json")
+    av, demo, tk, toy = ler("ragAvaliacao.json"), ler("ragDemo.json"), ler("ragTokens.json"), ler("ragAtencao.json")
     L = av["linhas"]
     acha = lambda ext, est, tam, ctx=False: next(l for l in L if l["extracao"] == ext and l["estrategia"] == est and l["tamanho"] == tam and l["contexto"] == ctx)
     fraca, simples700, f1500 = acha("simples", "fixo", 300), acha("simples", "fixo", 700), acha("simples", "fixo", 1500)
@@ -138,6 +195,10 @@ def valores() -> dict:
         "{{RAG_VIS}}": str(ex["tokensRag"]["visiveis"]),
         "{{RAG_SAI}}": str(ex["tokensRag"]["saida"]),
         "{{RAG_ENT}}": str(ex["tokensRag"]["entrada"]),
+        "{{CRU_ENT}}": str(ex["tokensCru"]["entrada"]),
+        "{{TOY_TABELA}}": toy_tabela(toy),
+        "{{TOY_SLIDE}}": toy_tabela(toy, True),
+        "{{TOY_RESUMO}}": toy_resumo(toy),
         "{{TABELA_COS}}": tabela_cos(demo),
         "{{TABELA_COS_CURTA}}": tabela_cos(demo, 5),
         "{{VARIANCIA}}": str(round(sum(demo["variancia"][:3]) * 100)),

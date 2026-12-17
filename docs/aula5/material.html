@@ -364,7 +364,51 @@ Pergunta: {a pergunta do usuário}</pre>
   <p><b>Nenhum dos dois mexe nos pesos.</b> RAG e GraphRAG mudam só o texto que entra no modelo. Os pesos do LLM, do modelo de embedding e do reranker ficam congelados.</p>
 </div>
 <p>Nas aulas 1 e 2, aprender era mudar pesos: no perceptron, <span class="mono">Δw = η·e·x</span>; no MLP, retropropagação e descida do gradiente. Isso é <b>treino</b>. Um LLM passou por isso no pré-treino e no ajuste fino. Publicado, cada resposta é só uma passada para a frente, sem gradiente.</p>
-<p>O RAG muda a <b>entrada</b>. Os trechos viram tokens no prompt, e a atenção calcula, para cada token da resposta, o quanto olhar para cada token dos trechos. Os pesos são os mesmos; as <b>ativações</b> mudam. Na próxima pergunta, sem os trechos, o modelo volta a não saber o que é PUPD.</p>
+<p>Mas os pesos não serem alterados não quer dizer que nada muda. Cada camada faz a mesma conta da aula 2, <span class="mono">a = ativação(W·x + b)</span>: com o RAG, <b>W fica igual e x muda</b>. Como a entrada é outra, todos os números calculados lá dentro mudam: para onde a atenção olha, quais neurônios acendem, quais especialistas rodam e a probabilidade de cada próxima palavra.</p>
+
+<h3>As contas de um token, com e sem o trecho</h3>
+<p>Um exemplo de brinquedo, com 2 dimensões e números escolhidos para dar para ler. Os pesos (consulta, chaves, valores, neurônios e saída) são os mesmos nos dois casos; só o contexto muda. O gpt-oss faz essas contas com vetores de 2.880 números, 64 cabeças de atenção e 24 camadas, para cada token.</p>
+<ol>
+  <li><b>Atenção.</b> O token "PUPD" compara a sua consulta q com a chave k de cada token que veio antes (q·k/√2) e passa as notas pelo softmax. A soma dá 1, então tokens novos <b>dividem</b> a atenção.</li>
+  <li><b>Mistura.</b> h = Σ atenção × valor v. O primeiro número de h fala de "urina e sede"; o segundo, de nada em especial.</li>
+  <li><b>Neurônios.</b> Dois neurônios com pesos fixos e ReLU (aula 3): soma negativa sai 0, o neurônio fica apagado.</li>
+  <li><b>Próxima palavra.</b> O softmax da saída dá a probabilidade de cada token.</li>
+</ol>
+{{TOY_TABELA}}
+<p>{{TOY_RESUMO}}</p>
+
+<h3>No modelo de verdade</h3>
+<ol>
+  <li><b>Mais tokens na entrada:</b> {{CRU_ENT}} sem o trecho, {{RAG_ENT}} com ele. Cada um passa pelas 24 camadas, e as chaves e valores ficam guardados para os tokens seguintes olharem.</li>
+  <li><b>A atenção se redistribui:</b> cada token da pergunta e da resposta divide a atenção entre todos os anteriores. Parte dela vai para o trecho, e é assim que "poliúria" chega ao vetor de "PUPD".</li>
+  <li><b>Outros neurônios acendem:</b> a camada MLP faz ativação(W·h + b) com o mesmo W. Com outro h, neurônios que estavam apagados acendem e outros apagam.</li>
+  <li><b>Outros especialistas podem rodar:</b> o roteador do gpt-oss escolhe 4 de 32 especialistas por token e por camada olhando o h (seção 13). Mudou o h, pode mudar a escolha: outra parte da rede trabalha.</li>
+  <li><b>A saída muda:</b> o softmax final, sobre cerca de 200 mil tokens, passa a dar probabilidade alta a "poliúria".</li>
+  <li><b>Até o raciocínio muda:</b> sem o trecho, o modelo gerou {{CRU_SAI}} tokens de saída; com ele, {{RAG_SAI}}. Com a resposta na frente, pensou menos.</li>
+</ol>
+
+<h3>Parecido com o dropout?</h3>
+<p>Em um ponto, sim: nos dois, os <b>mesmos pesos</b> trabalham com um conjunto diferente de neurônios acesos. O resto é diferente.</p>
+<table class="t">
+  <tr><th></th><th>dropout</th><th>RAG</th></tr>
+  <tr><td>quando</td><td>só no treino; na resposta fica desligado</td><td>na resposta</td></tr>
+  <tr><td>quem apaga neurônios</td><td>um sorteio: cada neurônio sai com probabilidade p</td><td>ninguém de propósito: a entrada muda, e as ativações mudam como consequência das contas</td></tr>
+  <tr><td>é aleatório?</td><td>sim, a cada passo do treino</td><td>não: o mesmo prompt dá as mesmas ativações</td></tr>
+  <tr><td>muda os pesos?</td><td>sim: o gradiente passa só pelos neurônios acesos e atualiza os pesos deles</td><td>não: não há gradiente</td></tr>
+  <tr><td>para quê</td><td>a rede não depender de poucos neurônios (regularização)</td><td>trazer a informação que falta</td></tr>
+</table>
+<p>O mais parecido com "outra sub-rede trabalhando" é o roteador do MoE: a escolha é feita pelo conteúdo, não por sorteio.</p>
+
+<h3>Pergunta comum × pergunta com RAG</h3>
+<ul>
+  <li><b>Pergunta comum:</b> a única fonte é o que ficou guardado nos pesos durante o treino (memória paramétrica). Estudos mostram que as camadas MLP funcionam como uma memória de chave e valor (Geva e colegas, 2021). Se o fato não está ali, o modelo segue a continuação mais provável e inventa, como as duas siglas da seção 1.</li>
+  <li><b>Com RAG:</b> a informação está no contexto. A atenção consegue copiar dele: certas cabeças aprendem a achar um padrão que já apareceu e repetir o que veio depois (<i>induction heads</i>, Olsson e colegas, 2022). O modelo lê, em vez de lembrar.</li>
+  <li><b>Some no fim:</b> nada fica gravado. Na próxima pergunta, sem o trecho, as contas voltam a ser as da pergunta comum.</li>
+  <li><b>Quando os dois discordam:</b> se o trecho contradiz o que o modelo aprendeu, qual vence depende do modelo e da instrução. Por isso o guardrail "use somente as informações dos trechos". É pelo mesmo caminho que um trecho com instruções escondidas consegue mudar o comportamento do modelo (seção 12).</li>
+  <li><b>GraphRAG:</b> o mesmo mecanismo. Entidades, relações e resumos de comunidade também entram como texto no prompt e mudam as ativações do mesmo jeito.</li>
+</ul>
+
+<h3>Quando os pesos mudam</h3>
 <table class="t">
   <tr><th>técnica</th><th>muda os pesos?</th><th>o que muda</th><th>quando usar</th></tr>
   <tr><td>prompt / few-shot</td><td>não</td><td>o texto de entrada</td><td>formato, tom, tarefa simples</td></tr>
@@ -579,6 +623,8 @@ Urgência:</pre>
   <tr><td>Matryoshka</td><td>treino em que os primeiros números do vetor já funcionam sozinhos</td></tr>
   <tr><td>MoE</td><td>camada com vários especialistas e um roteador que escolhe alguns por token</td></tr>
   <tr><td>reranking</td><td>reordenar os candidatos da busca com um modelo mais cuidadoso</td></tr>
+  <tr><td>dropout</td><td>no treino, apagar neurônios ao acaso para a rede não depender de poucos</td></tr>
+  <tr><td>ativação</td><td>o número que um neurônio produz para uma entrada; muda com a entrada, mesmo com os pesos fixos</td></tr>
   <tr><td>thinking</td><td>tokens de raciocínio gerados antes da resposta</td></tr>
   <tr><td>token</td><td>pedaço de texto que o modelo lê e gera; em português, cerca de 4 caracteres</td></tr>
   <tr><td>zero-shot</td><td>prompt só com a instrução, sem exemplos</td></tr>
@@ -606,6 +652,9 @@ Urgência:</pre>
   <li>Jiang, A. et al. <i>Mixtral of Experts</i>. 2024. arxiv.org/abs/2401.04088</li>
   <li>OpenAI. <i>gpt-oss-120b &amp; gpt-oss-20b Model Card</i>, 2025; Groq, página do modelo openai/gpt-oss-20b.</li>
   <li>Hu, E. et al. <i>LoRA</i>. ICLR 2022. arxiv.org/abs/2106.09685</li>
+  <li>Srivastava, N. et al. <i>Dropout: A Simple Way to Prevent Neural Networks from Overfitting</i>. JMLR 2014.</li>
+  <li>Geva, M. et al. <i>Transformer Feed-Forward Layers Are Key-Value Memories</i>. EMNLP 2021. arxiv.org/abs/2012.14913</li>
+  <li>Olsson, C. et al. <i>In-context Learning and Induction Heads</i>. Anthropic, 2022. arxiv.org/abs/2209.11895</li>
   <li>Código da aula: github.com/RicksonLivio/CoffeeAI (Lesson5.tsx, rag/RagLab.tsx, lib/rag.ts, relay/rag-worker).</li>
 </ol>
 

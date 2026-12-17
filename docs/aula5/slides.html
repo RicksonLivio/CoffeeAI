@@ -241,6 +241,37 @@
 </section>
 
 <section class="slide">
+  <h2>Os pesos não mudam, mas as contas sim</h2>
+  <p>Cada camada faz <span class="mono">a = ativação(W·x + b)</span>. Com RAG, <b>W fica igual e x muda</b>.</p>
+  {{TOY_SLIDE}}
+  <p class="sec">brinquedo com 2 dimensões e pesos fixos; o gpt-oss faz isso com 2.880 números, 64 cabeças e 24 camadas, para cada token</p>
+</section>
+
+<section class="slide">
+  <h2>Parecido com dropout? E a pergunta comum?</h2>
+  <div class="cols">
+    <div>
+      <table class="t">
+        <tr><th></th><th>dropout</th><th>RAG</th></tr>
+        <tr><td>quando</td><td>só no treino</td><td>na resposta</td></tr>
+        <tr><td>quem apaga</td><td>um sorteio</td><td>a entrada, pelas contas</td></tr>
+        <tr><td>aleatório?</td><td>sim</td><td>não</td></tr>
+        <tr><td>muda pesos?</td><td>sim, via gradiente</td><td>não</td></tr>
+      </table>
+      <p class="sec">em comum: mesmos pesos, outros neurônios acesos · o mais parecido com "outra sub-rede" é o roteador do MoE</p>
+    </div>
+    <div>
+      <ul class="lista">
+        <li><b>pergunta comum:</b> só a memória dos pesos (as MLPs guardam fatos como chave e valor); se o fato não está lá, inventa</li>
+        <li><b>com RAG:</b> a atenção copia do contexto; o modelo lê em vez de lembrar</li>
+        <li>nada fica gravado: sem o trecho, voltam as contas de antes</li>
+        <li>mais entrada ({{CRU_ENT}} → {{RAG_ENT}} tokens), menos raciocínio ({{CRU_SAI}} → {{RAG_SAI}})</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
   <h2>RAG ou um prompt grande?</h2>
   <div class="cols">
     <div class="card"><div class="card-t">RAG ganha</div><ul class="lista"><li>bases maiores que a janela de contexto</li><li>custo e tempo por pergunta</li><li>"perdido no meio": o modelo usa pior o meio de um contexto longo</li><li>fonte de cada resposta e filtro por permissão</li></ul></div>

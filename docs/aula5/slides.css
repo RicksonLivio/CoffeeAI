@@ -84,3 +84,9 @@ pre.codigo { font-family: "DejaVu Sans Mono"; font-size: 13pt; line-height: 1.4;
 .capa-sub { color: #B8B8CC; font-size: 18pt; max-width: 230mm; }
 .capa-autor { position: absolute; left: 24mm; bottom: 14mm; color: #B8B8CC; font-size: 14pt; margin: 0; }
 .fim .fim-t { font-size: 40pt; margin: 6mm 0 8mm; }
+table.toy { font-size: 12.5pt; }
+table.toy td:first-child { width: 62mm; }
+.att { font-family: "DejaVu Sans Mono"; font-size: 10.5pt; white-space: nowrap; color: #B8B8CC; margin-right: 1.5mm; }
+.att.trecho { color: #F01860; font-weight: bold; }
+.aceso { color: #2EE6A8; }
+.apagado { color: #7A7A92; }

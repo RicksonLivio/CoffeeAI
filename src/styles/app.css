@@ -587,3 +587,9 @@ select {
 .rag-arvore-mini-tronco { height: 18px; margin: 0 25%; border: 2px solid var(--gold-400); border-top: 0; position: relative; }
 .rag-arvore-mini-tronco::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 2px solid var(--gold-400); }
 .rag-arvore-mini-final { margin: 14px auto 0; width: max-content; font-family: var(--font-ui); font-weight: 700; padding: 6px 16px; border: 1px solid var(--gold-500); color: var(--gold-400); background: rgba(245, 181, 42, .08); }
+/* lesson 5, part 7: attention bars of the toy example */
+.rag-att { display: grid; gap: 3px; margin: 4px 0 10px; }
+.rag-att-linha { display: grid; grid-template-columns: 92px 1fr 52px; gap: 8px; align-items: center; font-size: .78rem; }
+.rag-att-linha i { display: block; height: 10px; background: var(--steel-400); transition: width .3s var(--ease); }
+.rag-att-linha--trecho i { background: var(--gold-400); }
+.rag-att-linha--trecho .mono:first-child { color: var(--gold-400); }

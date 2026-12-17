@@ -113,3 +113,9 @@ pre.codigo { font-family: "DejaVu Sans Mono"; font-size: 7.9pt; line-height: 1.4
 .figura svg { width: 100%; height: auto; }
 ol.refs { font-size: 8.3pt; }
 ol.refs li { margin-bottom: 3.5pt; }
+table.toy td { font-size: 8pt; }
+table.toy td:first-child { width: 33mm; }
+.att { font-family: "DejaVu Sans Mono"; font-size: 7.4pt; white-space: nowrap; color: #55556E; }
+.att.trecho { color: #C80F50; font-weight: bold; }
+.aceso { color: #0A7A55; }
+.apagado { color: #6B6B80; }

@@ -980,7 +980,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
         <>
           <p className="small">As respostas aparecem no chat, embaixo da árvore.</p>
           <Explica titulo="O que acontece aqui">
-            <p>O modelo recebe o prompt preenchido e escreve a resposta, um token de cada vez. Nenhum peso dele muda: o RAG só muda o texto de entrada. No modo "as duas", o mesmo modelo responde duas vezes, ao mesmo tempo e com a mesma configuração: uma só com a pergunta e outra com os trechos. A diferença é o que o RAG acrescentou.</p>
+            <p>O modelo recebe o prompt preenchido e escreve a resposta, um token de cada vez. Nenhum peso dele muda: o RAG só muda o texto de entrada. Mas com outra entrada mudam todas as contas lá dentro: a atenção se divide também entre os tokens dos trechos, outros neurônios acendem e outros especialistas podem rodar (a parte 7 da aula mostra isso com números). No modo "as duas", o mesmo modelo responde duas vezes, ao mesmo tempo e com a mesma configuração: uma só com a pergunta e outra com os trechos. A diferença é o que o RAG acrescentou.</p>
           </Explica>
           <Explica titulo="Quem responde">
             <p>O modelo principal é o <b>gpt-oss-20b</b> da OpenAI (pesos abertos, mistura de especialistas: 21 bilhões de parâmetros, cerca de 3,6 bilhões usados por token), servido pelo Groq. Quando o Groq bate no limite da conta gratuita, o servidor da aula passa para o <b>DeepSeek</b>. As duas respostas de uma comparação sempre vêm do mesmo modelo. As chaves de API ficam só no servidor e nunca chegam ao seu navegador.</p>

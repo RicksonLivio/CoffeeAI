@@ -1,0 +1,24 @@
+{
+  "nota": "Exemplo de brinquedo, com 2 dimensões, para a parte 'Os pesos não mudam: o que muda nas contas' da Aula 5. Os pesos (consulta, chaves, valores, neurônios e saída) são os mesmos nos dois casos; só o contexto muda. Calculado por src/lib/ragAtencao.ts e por docs/aula5/gerar_pdf.py.",
+  "consulta": { "token": "PUPD", "q": [2, 0] },
+  "pergunta": [
+    { "t": "O", "k": [0, 1], "v": [0, 1] },
+    { "t": "que", "k": [0, 1], "v": [0, 1] },
+    { "t": "é", "k": [0, 1], "v": [0, 1] },
+    { "t": "PUPD", "k": [1, 0], "v": [0.1, 0.9] }
+  ],
+  "trecho": [
+    { "t": "poliúria", "k": [1.2, 0], "v": [1, 0] },
+    { "t": "polidipsia", "k": [1.2, 0], "v": [1, 0] },
+    { "t": "urinar", "k": [1, 0], "v": [1, 0] },
+    { "t": "beber", "k": [0.8, 0], "v": [0.8, 0.2] }
+  ],
+  "neuronios": [
+    { "nome": "urina e sede", "w": [2, -1], "b": -0.3 },
+    { "nome": "sigla de programa de saúde", "w": [-1, 2], "b": -0.5 }
+  ],
+  "saida": [
+    { "t": "poliúria", "w": [3, -1] },
+    { "t": "Programa", "w": [-1, 3] }
+  ]
+}

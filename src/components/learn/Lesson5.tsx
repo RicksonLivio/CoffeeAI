@@ -9,6 +9,8 @@ import { useLang } from '../../i18n';
 import demo from '../../content/ragDemo.json';
 import avaliacao from '../../content/ragAvaliacao.json';
 import tokens from '../../content/ragTokens.json';
+import toy from '../../content/ragAtencao.json';
+import { passoToy } from '../../lib/ragAtencao';
 import Embedding3D from './rag/Embedding3D';
 import Note from './Note';
 import { carregarModelo, ouvirProgresso, EMB_INFO, RR_INFO, type Qual } from '../../lib/ragModels';
@@ -38,6 +40,7 @@ export default function Lesson5() {
     ['l5-chunking', 'Chunking: como dividir o documento'],
     ['l5-caminho', 'A árvore do RAG, o top-k e o laboratório'],
     ['l5-medida', 'O que muda o resultado, e por quê'],
+    ['l5-pesos', 'Os pesos não mudam: o que muda nas contas'],
     ['l5-grandes', 'Como os grandes fazem'],
     ['l5-cuidados', 'Cuidados: guardrails e injeção de prompt'],
   ];
@@ -58,6 +61,7 @@ export default function Lesson5() {
       <Chunking />
       <Caminho abrir={() => setLab(true)} />
       <Medida />
+      <Pesos />
       <Grandes />
       <Cuidados />
       {lab && (
@@ -381,9 +385,97 @@ function Medida() {
         <article className="panel panel--tight"><h3>3. Contexto no trecho</h3><p className="small">O trecho com a resposta da P5 começa em "## Tratamento e conduta" e não diz de qual doença é. Pôr o título no começo ([Panleucopenia felina (tifo do gato)] …) levou a P5 de {pos(f, 4)} para {pos(g, 4)}, e a montagem para {emPrimeiro(g.busca)} de {COM_RESPOSTA}. É a mesma ideia do Contextual Retrieval.</p></article>
         <article className="panel panel--tight"><h3>4. Reranking: ajuda, nem sempre</h3><p className="small">O cross-encoder lê pergunta e trecho juntos. Nas montagens fracas ele subiu respostas (fixo 1500: de {emPrimeiro(d.busca)} para {emPrimeiro(d.rerank)} em #1), mas na melhor piorou uma (de {emPrimeiro(g.busca)} para {emPrimeiro(g.rerank)}). Por isso ele reordena os candidatos da busca em vez de substituí-la.</p></article>
         <article className="panel panel--tight"><h3>5. Dimensões pesam pouco</h3><p className="small">Cortar os vetores de 768 para 256 números mudou pouco: {soma((l) => emPrimeiro(l.busca))} contra {soma((l) => emPrimeiro(l.d256))} acertos em #1 somando as {linhas.length} montagens. Na melhor montagem, nada mudou. O que a busca precisa é de um trecho limpo e com um assunto só.</p></article>
-        <article className="panel panel--tight"><h3>6. E por que o RAG acerta</h3><p className="small">O modelo não ficou mais inteligente: nenhum peso mudou. Ele passou a receber, no prompt, o trecho com a resposta, e a instrução manda usar só os trechos e citar. Sem o trecho, ele completa com o que parece provável e inventa, como no "PUPD" da parte 1. Na P8, sem resposta no documento, a instrução manda dizer isso.</p></article>
+        <article className="panel panel--tight"><h3>6. E por que o RAG acerta</h3><p className="small">O modelo não ficou mais inteligente: nenhum peso mudou. Ele passou a receber, no prompt, o trecho com a resposta, e a instrução manda usar só os trechos e citar. Sem o trecho, ele completa com o que parece provável e inventa, como no "PUPD" da parte 1. Na P8, sem resposta no documento, a instrução manda dizer isso. A parte 7 mostra o que muda nas contas.</p></article>
       </div>
       <p className="small muted" style={{ marginTop: 8 }}>Medido com o script <code>npm run rag:avaliar</code> (EmbeddingGemma 2 em 4 bits e o reranker mMiniLMv2), o mesmo código do laboratório. A tabela mostra a busca; com k = 4, tudo até #4 chega ao prompt.</p>
+    </section>
+  );
+}
+
+const f3 = (v: number) => v.toFixed(3).replace('.', ',').replace('-', '−');
+const pct = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')}%`;
+
+function Pesos() {
+  const [com, setCom] = useState(false);
+  const s = passoToy(toy, com);
+  const ex = tokens.exemplo;
+  const noTrecho = com ? s.atencao.slice(0, toy.trecho.length).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <section className="section" id="l5-pesos" aria-labelledby="l5-hp">
+      <div className="section-head"><h2 id="l5-hp">7 · Os pesos não mudam: o que muda nas contas</h2></div>
+      <p className="lead" style={{ maxWidth: 'none' }}>
+        No RAG nada é treinado: o modelo responde com os mesmos pesos, sem gradiente. O que muda é a <b>entrada</b>, e com ela todos os números calculados lá dentro: para onde a atenção olha, quais neurônios acendem, quais especialistas rodam e a probabilidade de cada próxima palavra. É a mesma conta da aula 2, a = ativação(W·x + b): W fica igual, x muda.
+      </p>
+      <div className="grid grid-side">
+        <article className="panel">
+          <h3>As contas de um token, com e sem o trecho</h3>
+          <div className="rag-opcoes" role="radiogroup" aria-label="Contexto" style={{ marginBottom: 10 }}>
+            <button role="radio" aria-checked={!com} className={!com ? 'on' : ''} onClick={() => setCom(false)}>pergunta comum</button>
+            <button role="radio" aria-checked={com} className={com ? 'on' : ''} onClick={() => setCom(true)}>com o trecho (RAG)</button>
+          </div>
+          <p className="small"><b>1 · Atenção.</b> O token "{toy.consulta.token}" compara a sua consulta q com a chave k de cada token que veio antes (q·k/√2) e passa as notas pelo softmax. A soma dá 1, então tokens novos <b>dividem</b> a atenção.{com ? ` ${pct(noTrecho)} da atenção foi para o trecho.` : ''}</p>
+          <div className="rag-att">
+            {s.contexto.map((c, i) => (
+              <div key={i} className={i < (com ? toy.trecho.length : 0) ? 'rag-att-linha rag-att-linha--trecho' : 'rag-att-linha'}>
+                <span className="mono">{c.t}</span>
+                <i style={{ width: `${s.atencao[i] * 100}%` }} />
+                <span className="mono">{f3(s.atencao[i])}</span>
+              </div>
+            ))}
+          </div>
+          <p className="small"><b>2 · Mistura.</b> h = Σ atenção × valor v = <span className="mono">({f3(s.h[0])}; {f3(s.h[1])})</span>. O primeiro número fala de "urina e sede"; o segundo, de nada em especial.</p>
+          <p className="small"><b>3 · Neurônios</b> (pesos fixos, ReLU como na aula 3):</p>
+          <div className="table-wrap">
+            <table className="hud rag-cos">
+              <thead><tr><th>neurônio</th><th>w·h + b</th><th>ativação</th></tr></thead>
+              <tbody>{s.neuronios.map((n) => (
+                <tr key={n.nome}><td>{n.nome}</td><td className="mono">{f3(n.soma)}</td><td className={`mono ${n.a > 0 ? 'ok' : 'muted'}`}>{n.a > 0 ? `${f3(n.a)} · aceso` : '0 · apagado'}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="small" style={{ marginTop: 8 }}><b>4 · Próxima palavra</b> (softmax): {s.saida.map((o) => <span key={o.t}><b>{o.t}</b> {pct(o.p)} </span>)}</p>
+          <p className="small muted">Exemplo de brinquedo, com 2 dimensões e números escolhidos para dar para ler. Nos dois casos os pesos são os mesmos (<code>src/content/ragAtencao.json</code>); só o contexto muda. O gpt-oss faz essas contas com vetores de 2.880 números, 64 cabeças de atenção e 24 camadas, para cada token.</p>
+        </article>
+        <article className="panel panel--gold">
+          <h3>No modelo de verdade</h3>
+          <ol className="small" style={{ paddingLeft: 18, margin: 0 }}>
+            <li><b>Mais tokens na entrada:</b> {ex.tokensCru.entrada} sem o trecho, {ex.tokensRag.entrada} com ele. Cada um passa pelas 24 camadas, e as chaves e valores ficam guardados para os tokens seguintes olharem.</li>
+            <li><b>A atenção se redistribui:</b> cada token da pergunta e da resposta divide a atenção entre todos os anteriores. Parte dela vai para o trecho, e é assim que "poliúria" chega ao vetor de "PUPD".</li>
+            <li><b>Outros neurônios acendem:</b> a camada MLP faz ativação(W·h + b) com o mesmo W. Com outro h, neurônios que estavam apagados acendem e outros apagam.</li>
+            <li><b>Outros especialistas podem rodar:</b> o roteador do gpt-oss escolhe 4 de 32 especialistas por token e por camada olhando o h. Mudou o h, pode mudar a escolha: outra parte da rede trabalha.</li>
+            <li><b>A saída muda:</b> o softmax final, sobre cerca de 200 mil tokens, passa a dar probabilidade alta a "poliúria".</li>
+            <li><b>Até o raciocínio muda:</b> sem o trecho, o modelo gerou {ex.tokensCru.saida} tokens de saída; com ele, {ex.tokensRag.saida}. Com a resposta na frente, pensou menos.</li>
+          </ol>
+        </article>
+      </div>
+      <div className="grid grid-2" style={{ marginTop: 16 }}>
+        <article className="panel">
+          <h3>Parecido com o dropout?</h3>
+          <p className="small">Em um ponto, sim: nos dois, os <b>mesmos pesos</b> trabalham com um conjunto diferente de neurônios acesos. O resto é diferente.</p>
+          <div className="table-wrap">
+            <table className="hud rag-cos">
+              <thead><tr><th></th><th>dropout</th><th>RAG</th></tr></thead>
+              <tbody>
+                <tr><td>quando</td><td>só no treino; na resposta fica desligado</td><td>na resposta</td></tr>
+                <tr><td>quem apaga neurônios</td><td>um sorteio: cada um sai com probabilidade p</td><td>ninguém de propósito: a entrada muda, e as ativações mudam como consequência das contas</td></tr>
+                <tr><td>é aleatório?</td><td>sim, a cada passo do treino</td><td>não: o mesmo prompt dá as mesmas ativações</td></tr>
+                <tr><td>muda os pesos?</td><td>sim: o gradiente passa só pelos neurônios acesos e atualiza os pesos deles</td><td>não: não há gradiente</td></tr>
+                <tr><td>para quê</td><td>a rede não depender de poucos neurônios (regularização)</td><td>trazer a informação que falta</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="small" style={{ marginTop: 8 }}>O mais parecido com "outra sub-rede trabalhando" é o roteador do MoE (ponto 4 ao lado): a escolha é feita pelo conteúdo, não por sorteio.</p>
+        </article>
+        <article className="panel">
+          <h3>Pergunta comum × pergunta com RAG</h3>
+          <ul className="arrows small">
+            <li><b>Pergunta comum:</b> a única fonte é o que ficou guardado nos pesos durante o treino (memória paramétrica). Estudos mostram que as camadas MLP funcionam como uma memória de chave e valor (Geva e colegas, 2021). Se o fato não está ali, o modelo segue a continuação mais provável e inventa: as duas siglas da parte 1.</li>
+            <li><b>Com RAG:</b> a informação está no contexto. A atenção consegue copiar dele: certas cabeças aprendem a achar um padrão que já apareceu e repetir o que veio depois (<i>induction heads</i>, Olsson e colegas, 2022). O modelo lê, em vez de lembrar.</li>
+            <li><b>Some no fim:</b> nada fica gravado. Na próxima pergunta, sem o trecho, as contas voltam a ser as da pergunta comum.</li>
+            <li><b>Quando os dois discordam:</b> se o trecho contradiz o que o modelo aprendeu, qual vence depende do modelo e da instrução. Por isso o guardrail "use somente as informações dos trechos". E é pelo mesmo caminho que um trecho com instruções escondidas consegue mudar o comportamento do modelo (parte 9).</li>
+          </ul>
+        </article>
+      </div>
     </section>
   );
 }
@@ -391,7 +483,7 @@ function Medida() {
 function Grandes() {
   return (
     <section className="section" id="l5-grandes" aria-labelledby="l5-h5">
-      <div className="section-head"><h2 id="l5-h5">7 · Como os grandes fazem (sem você ver)</h2></div>
+      <div className="section-head"><h2 id="l5-h5">8 · Como os grandes fazem (sem você ver)</h2></div>
       <div className="grid grid-2">
         <article className="panel">
           <h3>OpenAI (file search)</h3>
@@ -421,7 +513,7 @@ function Grandes() {
 function Cuidados() {
   return (
     <section className="section" id="l5-cuidados" aria-labelledby="l5-h6">
-      <div className="section-head"><h2 id="l5-h6">8 · Cuidados: guardrails e injeção de prompt</h2></div>
+      <div className="section-head"><h2 id="l5-h6">9 · Cuidados: guardrails e injeção de prompt</h2></div>
       <div className="grid grid-3">
         <article className="panel panel--tight">
           <h3>Injeção de prompt</h3>

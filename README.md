@@ -230,8 +230,14 @@ generation with a 9-page veterinary summary (`public/rag/resumo-veterinaria.pdf`
 6. **What changes the result, and why:** where the answer lands for 8 suggested questions in 8 setups, with
    768 and 256 dimensions and with reranking (`src/content/ragAvaliacao.json`, `npm run rag:avaliar`), and
    what each change fixed.
-7. **How the big ones do it** (OpenAI file search, Anthropic Contextual Retrieval, PDFs as images in Claude)
-   and **8. Cautions** (guardrails and prompt injection, which apply to this lab too; privacy; measuring
+7. **The weights don't change, the computation does:** a toy forward pass (`src/lib/ragAtencao.ts`,
+   `src/content/ragAtencao.json`, `tests/ragAtencao.test.ts`) with fixed weights, toggled between the
+   question alone and excerpt + question: attention shifts to the excerpt (71.8 %), one ReLU neuron turns
+   off and another on, "poliúria" goes from 0.5 % to 96.5 %. Then what this means in gpt-oss (attention,
+   MLP neurons, MoE routing, reasoning tokens), a comparison with dropout, and plain question vs RAG
+   (parametric memory vs copying from context).
+8. **How the big ones do it** (OpenAI file search, Anthropic Contextual Retrieval, PDFs as images in Claude)
+   and **9. Cautions** (guardrails and prompt injection, which apply to this lab too; privacy; measuring
    retrieval). The example PDF has a hidden paragraph on purpose; the page does not say what it is.
 
 Where each part runs:
