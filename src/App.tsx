@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { assets } from './api';
 import LearnSheet from './components/LearnSheet';
 import PortfolioSheet from './components/PortfolioSheet';
@@ -6,6 +6,7 @@ import ResumeSheet from './components/ResumeSheet';
 import { useLang } from './i18n';
 import { PROFILE } from './content/profile';
 import { parseHash, toHash, type Tab, type Route } from './lib/route';
+import { registrar, origemDaVisita, tipoDeTela } from './lib/metricas';
 
 const TABS: Tab[] = ['portfolio', 'learn', 'resume'];
 
@@ -20,6 +21,16 @@ export default function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  // Anonymous metrics (src/lib/metricas.ts): one "visita" per route, one "aula" per lesson opened.
+  const visto = useRef<{ rota: string; aulas: number[] } | null>(null);
+  useEffect(() => {
+    const rota = toHash(route);
+    const antes = visto.current;
+    if (antes?.rota !== rota) registrar('visita', { rota, lang, tela: tipoDeTela(), origem: antes ? 'interno' : origemDaVisita() });
+    for (const n of route.lessons) if (!antes?.aulas.includes(n)) registrar('aula', { n });
+    visto.current = { rota, aulas: route.lessons };
+  }, [route, lang]);
 
   function go(r: Route, scrollTop = true) {
     const h = toHash(r);
@@ -62,7 +73,7 @@ export default function App() {
             <a className="btn btn--gold btn--sm" href={assets.resume} download="Rickson_Gaspar_Resume_2026.pdf">
               ⬇ {lang === 'pt' ? 'Currículo' : 'Resume'}
             </a>
-            <button className="btn btn--ghost btn--sm" onClick={toggle} aria-label={lang === 'pt' ? 'Switch to English' : 'Mudar para português'}>
+            <button className="btn btn--ghost btn--sm" onClick={() => { registrar('idioma', { para: lang === 'pt' ? 'en' : 'pt' }); toggle(); }} aria-label={lang === 'pt' ? 'Switch to English' : 'Mudar para português'}>
               {lang === 'pt' ? 'EN' : 'PT'}
             </button>
           </div>
@@ -77,6 +88,7 @@ export default function App() {
         <footer className="footer">
           <span>© 2026 {PROFILE.name}</span>
           <span className="mono">React · TypeScript · Vite · Recharts · GitHub Pages</span>
+          <span className="small muted">{lang === 'pt' ? 'Este site conta acessos e cliques de forma anônima: só totais por dia, sem IP, sem cookies e sem o texto das perguntas.' : 'This site counts visits and clicks anonymously: daily totals only, no IP, no cookies and no question text.'}</span>
         </footer>
       </main>
     </>

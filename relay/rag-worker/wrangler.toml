@@ -15,3 +15,12 @@ class_name = "Cota"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Cota"]
+
+# Anonymous usage totals (relay/rag-worker/metricas.js), also on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "METRICAS"
+class_name = "Metricas"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Metricas"]

@@ -11,6 +11,7 @@ import avaliacao from '../../content/ragAvaliacao.json';
 import tokens from '../../content/ragTokens.json';
 import toy from '../../content/ragAtencao.json';
 import { passoToy } from '../../lib/ragAtencao';
+import { registrar } from '../../lib/metricas';
 import Embedding3D from './rag/Embedding3D';
 import Note from './Note';
 import { carregarModelo, ouvirProgresso, EMB_INFO, RR_INFO, type Qual } from '../../lib/ragModels';
@@ -265,9 +266,11 @@ function Preparo() {
     for (const q of ['embedding', 'reranker'] as Qual[]) {
       setSt((s) => ({ ...s, [q]: { ...s[q], estado: 'baixando' } }));
       try {
-        await carregarModelo(q);
+        const disp = await carregarModelo(q);
+        registrar('modelos', { qual: q, resultado: 'ok', dispositivo: disp });
         setSt((s) => ({ ...s, [q]: { estado: 'pronto', prog: 1 } }));
       } catch {
+        registrar('modelos', { qual: q, resultado: 'erro', dispositivo: 'na' });
         setSt((s) => ({ ...s, [q]: { ...s[q], estado: 'erro' } }));
       }
     }
@@ -525,7 +528,7 @@ function Cuidados() {
         </article>
         <article className="panel panel--tight">
           <h3>Privacidade e confiança</h3>
-          <p className="small">Aqui, a extração, os vetores e a busca ficam no seu navegador. A pergunta e os trechos escolhidos vão para o provedor do LLM (Groq ou DeepSeek): não envie documentos confidenciais. E RAG não é garantia: se a busca trouxer o trecho errado, o modelo responde com confiança sobre a coisa errada. Meça a busca (parte 6) e peça citações.</p>
+          <p className="small">Aqui, a extração, os vetores e a busca ficam no seu navegador. A pergunta e os trechos escolhidos vão para o provedor do LLM (Groq ou DeepSeek): não envie documentos confidenciais. O site conta, sem identificar ninguém, quantas perguntas foram feitas e com que montagem, mas não guarda o texto delas. E RAG não é garantia: se a busca trouxer o trecho errado, o modelo responde com confiança sobre a coisa errada. Meça a busca (parte 6) e peça citações.</p>
         </article>
       </div>
     </section>

@@ -16,7 +16,14 @@
 // token cap on the paid fallback (DeepSeek), kept in one Durable Object; body, question and context
 // size caps; short answers (max_tokens). Identical requests are answered from a small cache.
 // Nothing identifying is logged or forwarded; DeepSeek only receives an opaque session id.
+//
+// Anonymous usage metrics (metricas.js): POST /m takes small batches of allowed events from the
+// site (sendBeacon) and adds them to totals per day and hour in the Metricas Durable Object; the
+// relay adds one "llm" event per comparison. GET /metricas?dia=YYYY-MM-DD returns one day's
+// totals, which a daily GitHub Action copies to the `metricas` branch. No IP, user agent or
+// question text is stored. Everything runs on the Workers Free plan.
 import { validateCompare, rawMessages, ragMessages, LIMITS } from './validate.js';
+import { Placar, validarLote, canonico, diaHora, resumir, LIMITES_M } from './metricas.js';
 
 export const ALLOWED_ORIGINS = [
   'https://ricksonlivio.github.io',
@@ -65,7 +72,7 @@ function cors(origin) {
   if (!ALLOWED_ORIGINS.includes(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -112,6 +119,85 @@ export class Cota {
     }
     return Response.json({ ok: false }, { status: 400 });
   }
+}
+
+/**
+ * Durable Object with the usage totals (one instance, "placar"). The per-IP window for beacons
+ * lives only in memory, keyed by a hash of the IP; nothing about the IP is written to storage.
+ */
+export class Metricas {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.placar = new Placar(ctx.storage.sql);
+    this.windows = new Map();
+  }
+
+  async fetch(request) {
+    const m = await request.json();
+    if (m.acao === 'lote') {
+      if (!checkWindows(this.windows, [{ key: m.ip, limit: LIMITES_M.POR_IP_MIN, windowMs: 60000 }], Date.now())) return Response.json({ ok: false });
+      this.placar.registrarLote(m.lote);
+      return Response.json({ ok: true });
+    }
+    if (m.acao === 'servidor') {
+      const { dia, hora } = diaHora();
+      this.placar.contar(dia, hora, m.evento, m.chave);
+      for (const [campo, valor] of Object.entries(m.somas || {})) this.placar.somar(dia, campo, valor);
+      return Response.json({ ok: true });
+    }
+    if (m.acao === 'dia') return Response.json(this.placar.dia(m.dia));
+    return Response.json({ ok: false }, { status: 400 });
+  }
+}
+
+function placar(env) {
+  return env.METRICAS.get(env.METRICAS.idFromName('placar'));
+}
+
+async function metrica(env, body) {
+  if (!env.METRICAS) return null;
+  const res = await placar(env).fetch('https://metricas.internal/', { method: 'POST', body: JSON.stringify(body) });
+  return res.json();
+}
+
+/** One "llm" event per comparison, recorded after the answer is sent. Best effort. */
+function registrarLlm(env, ctx, d, provedor, status, out) {
+  if (!env.METRICAS) return;
+  const chave = canonico('llm', { modo: d.modo, provedor, status }, ['llm']);
+  const somas = {};
+  if (out) {
+    const rs = ['cru', 'rag'].map((k) => out[k]).filter(Boolean);
+    somas.ms = Math.max(...rs.map((r) => r.ms || 0));
+    somas.tokens_entrada = rs.reduce((s, r) => s + (r.tokens_entrada || 0), 0);
+    somas.tokens_saida = rs.reduce((s, r) => s + (r.tokens_saida || 0), 0);
+  }
+  const p = metrica(env, { acao: 'servidor', evento: 'llm', chave, somas }).catch(() => {});
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+}
+
+/** POST /m: a batch of events from the site. Always answers 204 (beacons ignore the answer). */
+async function beacon(request, env, h) {
+  try {
+    const text = await request.text();
+    if (text.length > LIMITES_M.BODY_MAX) return new Response(null, { status: 204, headers: h });
+    const lote = validarLote(JSON.parse(text));
+    if (lote.ok && env.METRICAS) {
+      const ip = await sha256(`m:${request.headers.get('CF-Connecting-IP') || 'sem-ip'}`);
+      await metrica(env, { acao: 'lote', ip: ip.slice(0, 16), lote });
+    }
+  } catch {
+    /* metrics never break the site */
+  }
+  return new Response(null, { status: 204, headers: h });
+}
+
+/** GET /metricas?dia=YYYY-MM-DD: one day's anonymous totals (raw rows and a summary). */
+async function lerDia(url, env) {
+  const dia = url.searchParams.get('dia') || diaHora().dia;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return json(400, { error: 'dia must be YYYY-MM-DD' });
+  if (!env.METRICAS) return json(503, { error: 'metrics not configured' });
+  const bruto = await metrica(env, { acao: 'dia', dia });
+  return json(200, { resumo: resumir(bruto), bruto }, { 'Cache-Control': 'no-store' });
 }
 
 async function cota(env, name, body) {
@@ -219,9 +305,12 @@ export default {
     const h = cors(origin);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/metricas') return lerDia(url, env);
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, h);
     // Only the site may call this relay. CORS alone would only hide the answer, not stop the spend.
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'Forbidden' });
+    if (url.pathname === '/m') return beacon(request, env, h);
 
     const len = parseInt(request.headers.get('Content-Length') || '0', 10);
     if (len > LIMITS.BODY_MAX) return json(413, { error: 'Payload too large' }, h);
@@ -241,12 +330,16 @@ export default {
     const now = Date.now();
     const ip = request.headers.get('CF-Connecting-IP') || 'sem-ip';
     if (!(await allowed(env, ip, d.sessao, now))) {
+      registrarLlm(env, ctx, d, 'nenhum', 'limite', null);
       return json(429, { error: 'Muitas perguntas seguidas. Espere alguns segundos e tente de novo.' }, { ...h, 'Retry-After': '15' });
     }
 
     const cacheKey = await sha256(JSON.stringify([d.modo, d.pergunta, d.trechos.map((t) => t.texto)]));
     const hit = state.cache.get(cacheKey);
-    if (hit) return json(200, { ...hit, cache: true }, h);
+    if (hit) {
+      registrarLlm(env, ctx, d, hit.provedor, 'cache', null);
+      return json(200, { ...hit, cache: true }, h);
+    }
 
     const order = now < state.groqBlockedUntil ? ['deepseek'] : ['groq', 'deepseek'];
     let lastStatus = 502;
@@ -264,6 +357,7 @@ export default {
         }
         state.cache.set(cacheKey, out);
         if (state.cache.size > CACHE_MAX) state.cache.delete(state.cache.keys().next().value);
+        registrarLlm(env, ctx, d, out.provedor, 'ok', out);
         return json(200, { ...out, cache: false }, h);
       } catch (e) {
         lastStatus = e instanceof ProviderError ? e.status : 502;
@@ -273,6 +367,7 @@ export default {
         }
       }
     }
+    registrarLlm(env, ctx, d, 'nenhum', lastStatus === 429 ? 'limite' : 'erro', null);
     // Generic error; provider details are not leaked.
     return json(lastStatus === 429 ? 503 : 502, { error: 'O modelo não respondeu agora. Tente de novo em alguns segundos.' }, h);
   },

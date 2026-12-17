@@ -19,6 +19,7 @@ import {
   type Comparacao, type Qual,
 } from '../../../lib/ragModels';
 import Embedding3D, { type Ponto3D } from './Embedding3D';
+import { registrar } from '../../../lib/metricas';
 
 // ---------------------------------------------------------------- blocks and slots
 
@@ -156,6 +157,8 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
   const [ultimoPrompt, setUltimoPrompt] = useState<{ pergunta: string; trechos: string[] } | null>(null);
 
   // ------------------------------------------------ effects
+  useEffect(() => { registrar('lab'); }, []);
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -259,6 +262,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
   // ------------------------------------------------ actions
   const colocar = useCallback((b: Bloco, s: Bloco) => {
     setPegando(null);
+    if (!postos[s] || b !== s) registrar('bloco', { nome: b, certo: b === s });
     if (b !== s) {
       setAviso({ tom: 'erro', texto: `${BLOCOS[b].nome} não vai em "${BLOCOS[s].nome}". ${BLOCOS[b].lugar}` });
       return;
@@ -270,6 +274,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
   }, [postos]);
 
   const montarTudo = () => {
+    registrar('montar_tudo');
     setPostos(Object.fromEntries(TODOS.map((s) => [s, s !== 'rerank' || postos.rerank])) as Record<Bloco, boolean>);
     setAviso({ tom: 'ok', texto: 'Montei as peças obrigatórias. O reranking é opcional: arraste-o quando quiser comparar. Agora pergunte no chat, lá embaixo.' });
   };
@@ -277,6 +282,19 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
   const limpar = () => {
     setPostos(Object.fromEntries(TODOS.map((s) => [s, false])) as Record<Bloco, boolean>);
     setAtivo(null);
+  };
+
+  /** Load a model and count the result (which device it ran on, or that it failed). */
+  const carregar = async (q: Qual): Promise<string> => {
+    const ja = modelos[q].estado === 'pronto';
+    try {
+      const disp = await carregarModelo(q);
+      if (!ja) registrar('modelos', { qual: q, resultado: 'ok', dispositivo: disp });
+      return disp;
+    } catch (e) {
+      registrar('modelos', { qual: q, resultado: 'erro', dispositivo: 'na' });
+      throw e;
+    }
   };
 
   const garantirVetores = async (): Promise<boolean> => {
@@ -297,7 +315,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
         }
       }
       setModelos((m) => ({ ...m, embedding: { ...m.embedding, estado: m.embedding.estado === 'pronto' ? 'pronto' : 'baixando' } }));
-      const disp = await carregarModelo('embedding');
+      const disp = await carregar('embedding');
       setModelos((m) => ({ ...m, embedding: { estado: 'pronto', prog: 1, disp } }));
       const t0 = performance.now();
       setAndamento({ feitos: 0, total: chunks.length });
@@ -328,7 +346,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     }
     try {
       setModelos((m) => ({ ...m, embedding: { ...m.embedding, estado: m.embedding.estado === 'pronto' ? 'pronto' : 'baixando' } }));
-      const disp = await carregarModelo('embedding');
+      const disp = await carregar('embedding');
       setModelos((m) => ({ ...m, embedding: { estado: 'pronto', prog: 1, disp } }));
       const v = await embedPergunta(q);
       cacheQ.current.set(chave, v);
@@ -352,7 +370,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     setRodando('rerank');
     try {
       setModelos((m) => ({ ...m, reranker: { ...m.reranker, estado: m.reranker.estado === 'pronto' ? 'pronto' : 'baixando' } }));
-      const disp = await carregarModelo('reranker');
+      const disp = await carregar('reranker');
       setModelos((m) => ({ ...m, reranker: { estado: 'pronto', prog: 1, disp } }));
       const n = await rerank(q, cands.map((c) => chunks[c.id].texto));
       cacheRR.current.set(chave, n);
@@ -364,6 +382,19 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     } finally {
       setRodando(null);
     }
+  };
+
+  /** Count one question with the setup used (never the text: only whether it was a suggestion). */
+  const contarPergunta = (q: string, modoEnvio: Modo, pos: number | null | 'n/a', resultado: 'ok' | 'erro') => {
+    const sug = PERGUNTAS.findIndex((p) => p.texto === q);
+    const rag = modoEnvio !== 'cru';
+    registrar('pergunta', {
+      modo: modoEnvio, origem: sug >= 0 ? 'sugestao' : 'digitada', sugestao: sug >= 0 ? sug : 'na',
+      extracao: rag ? (fonte === 'arquivo' ? 'arquivo' : modo) : undefined,
+      estrategia: rag ? cfg.estrategia : undefined, tamanho: rag ? cfg.tamanho : undefined, contexto: rag ? !!cfg.contexto : undefined,
+      k: rag ? k : undefined, dims: rag ? dims : undefined, rerank: rag ? !!postos.rerank : undefined,
+      posicao: !rag || pos === 'n/a' ? 'na' : pos === null ? 'fora' : pos, resultado,
+    });
   };
 
   const atualizar = (id: number, f: (m: Mensagem) => Mensagem) => setMensagens((ms) => ms.map((m) => (m.id === id ? f(m) : m)));
@@ -390,7 +421,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     setEscolhido(null);
     const passos: Passo[] = [];
     const anotar = (p: Passo) => { passos.push(p); atualizar(id, (m) => ({ ...m, passos: [...passos] })); };
-    const falhar = (erro: string) => atualizar(id, (m) => ({ ...m, carregando: false, erro }));
+    const falhar = (erro: string) => { contarPergunta(q, modoEnvio, 'n/a', 'erro'); atualizar(id, (m) => ({ ...m, carregando: false, erro })); };
     let trechos: string[] = [];
     let ids: number[] = [];
     let pos: number | null | 'n/a' = 'n/a';
@@ -450,6 +481,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
       const n = passos.filter((p) => /^\d/.test(p.titulo)).length + 1;
       anotar({ titulo: `${n} · LLM`, detalhe: `${cmp.provedor} · ${cmp.modelo}${cmp.cache ? ' (resposta repetida, veio do cache)' : ''}${modoEnvio === 'ambos' ? ': duas chamadas ao mesmo tempo, uma crua e uma com os trechos' : ''}.`, ms: performance.now() - t0 });
       atualizar(id, (m) => ({ ...m, carregando: false, cmp, trechos, ids, pos }));
+      contarPergunta(q, modoEnvio, pos, 'ok');
       setHistorico((h) => [{
         n: h.length + 1, modo: modoEnvio, extracao: nomeExtracao, chunking: `${cfg.estrategia} ${cfg.tamanho}${cfg.estrategia === 'fixo' ? `/${cfg.sobreposicao}` : ''}${cfg.contexto ? ' +título' : ''}`,
         dims, rerank: !!postos.rerank, k, pergunta: q, posicao: modoEnvio === 'cru' ? 'n/a' : pos, provedor: cmp.provedor,
@@ -469,6 +501,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     if (f.size > MAX_ARQUIVO) { setAviso({ tom: 'erro', texto: 'Arquivo grande demais para a aula (máximo 200 KB).' }); return; }
     const t = (await f.text()).replace(/\r\n?/g, '\n');
     if (!t.trim()) { setAviso({ tom: 'erro', texto: 'O arquivo está vazio.' }); return; }
+    registrar('arquivo_enviado', { tipo: ext === 'txt' ? 'txt' : 'md' });
     setArquivo({ nome: f.name, texto: t });
     setFonte('arquivo');
   };

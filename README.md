@@ -306,7 +306,7 @@ right.
 Same front-end stack and conventions as the web app of my master's dissertation (Neural Fourier Head):
 React 18 + TypeScript + Vite 6, charts with Recharts, pinned versions, `npm ci`, `ignore-scripts=true`.
 
-There is **no backend** apart from two small Cloudflare Workers (lesson feedback and the RAG lesson's LLM relay). Like the NFH app, which loads trained weights from versioned files instead of
+There is **no backend** apart from two small Cloudflare Workers (lesson feedback and the RAG lesson's LLM relay, which also keeps the anonymous usage totals). Like the NFH app, which loads trained weights from versioned files instead of
 retraining, the lesson reads a **cached model**:
 
 ```
@@ -432,6 +432,39 @@ The next push to `main` will build the site with the endpoint configured.
 | `scripts/feedback/lib.mjs` | Shared: ID generation, index regeneration |
 | `scripts/feedback/apagar.mjs` | Local deletion tool |
 | `tests/feedback-*.test.ts`, `tests/route.test.ts` | Tests for all modules |
+
+## Anonymous usage metrics
+
+The site counts visits and clicks so the lessons can be improved, with no cost and without
+identifying anyone:
+
+- **Browser** (`src/lib/metricas.ts`): batches of events go with `navigator.sendBeacon` to `POST /m` on
+  the lesson relay. Only on the published site, and not when the browser sends Do Not Track or Global
+  Privacy Control. No cookies; the only id is a random string in `localStorage` that changes every day,
+  used to count unique visitors per day.
+- **Events:** `visita` (route, language, screen size, where the visit came from), `aula` (lesson opened),
+  `idioma`, `download` (kind of file), and in the RAG lab `lab`, `bloco` (block placed, right or wrong
+  place), `montar_tudo`, `modelos` (model download result and device), `arquivo_enviado`, `pergunta`
+  (mode, suggestion or typed, extraction, chunking, k, dimensions, reranking, where the right excerpt
+  landed). The relay itself adds `llm` (provider, mode, ok/cache/limit/error, mean latency and tokens).
+  The allowed events and values are listed in `relay/rag-worker/metricas.js`; anything else is dropped.
+  Never stored: IP, user agent, question text, file names.
+- **Storage:** totals per day and hour (São Paulo time) in a SQLite Durable Object (`Metricas`), on the
+  Workers Free plan. Visitor ids are deleted after two days; the counts stay. Beacons are limited to 120
+  events per minute per IP, in memory only.
+- **Export:** `.github/workflows/metricas.yml` runs at 19:00 and 00:10 (São Paulo), reads
+  `GET /metricas?dia=YYYY-MM-DD` and writes the `metricas` branch: `dias/YYYY-MM-DD.json` (by hour and by
+  property), `resumo.json` (one line per day) and `README.md` (a table). Run it by hand from the Actions
+  tab with a date to export any day. The repository is public, so this branch is public too: it only
+  holds totals.
+- **Cost:** none. Workers Free (100,000 requests a day), Durable Objects with SQLite on the free plan and
+  GitHub Actions on a public repository. On the free plan, going over a limit makes requests fail; it is
+  never billed.
+- `tests/metricas.test.ts` runs the real SQL with `node:sqlite` and checks the allow-list, the daily
+  unique count, the per-IP limit, the routes and the export.
+
+After changing the relay: `cd relay/rag-worker && npx wrangler deploy` (adds the `Metricas` class with
+migration `v2`).
 
 ## Credits
 
