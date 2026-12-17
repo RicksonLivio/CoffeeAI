@@ -1,0 +1,115 @@
+/* Aula 5 · RAG · material de apoio (A4), tema Nuvidio.
+   Valores de design_guidelines/tokens.json: capa no tema escuro (com o logotipo negativo, logo_nu.png,
+   que tem fundo escuro embutido) e miolo no tema claro, para impressão. Seguindo o passo 5.5 do guia:
+   magenta como texto em acento_texto, cabeçalho de tabela em acento_forte com texto branco. */
+@page {
+  size: A4;
+  margin: 18mm 17mm 20mm 17mm;
+  @bottom-left { content: "Aula 5 · RAG · material de apoio"; font: 8pt "DejaVu Sans"; color: #55556E; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "DejaVu Sans"; color: #55556E; }
+}
+@page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+
+html { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.45; color: #15152B; }
+body { margin: 0; counter-reset: secao; }
+p { margin: 0 0 6pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 15pt; }
+li { margin-bottom: 2.5pt; }
+b { color: #15152B; }
+.mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; color: #C80F50; }
+.pequeno { font-size: 8.6pt; }
+.legenda { font-size: 8.1pt; color: #55556E; }
+
+/* ------------------------------------------------ capa (tema escuro) */
+.capa { height: 297mm; box-sizing: border-box; padding: 26mm 22mm 20mm; background: linear-gradient(160deg, #0A0A1A 0%, #0D0D22 100%); color: #F5F5FA; page-break-after: always; position: relative; }
+.capa-logo { height: 15mm; margin-bottom: 22mm; }
+.capa-kicker { color: #F01860; font-family: "DejaVu Sans Mono"; font-size: 9.5pt; letter-spacing: 1.5pt; margin-bottom: 6mm; }
+.capa h1 { font-size: 64pt; line-height: 1; margin: 0; color: #F5F5FA; border-left: 6px solid #F01860; padding-left: 6mm; }
+.capa-titulo { font-size: 19pt; color: #F5F5FA; margin: 4mm 0 8mm; padding-left: 6mm; border-left: 6px solid transparent; }
+.capa-sub { font-size: 10.5pt; color: #B8B8CC; max-width: 160mm; line-height: 1.55; margin-bottom: 12mm; }
+.capa-arvore { display: flex; gap: 8mm; width: 130mm; }
+.capa-galho { flex: 1; border: 1px solid #2A2A44; background: #15152B; border-radius: 14px; padding: 4mm; text-align: center; }
+.capa-galho b { display: block; color: #F01860; font-size: 9.5pt; margin-bottom: 2.5mm; }
+.capa-galho span { display: block; font-size: 8.4pt; color: #F5F5FA; border: 1px solid #2A2A44; border-radius: 20px; padding: 1.2mm 0; margin-top: 1.6mm; }
+.capa-tronco { width: 65mm; margin-left: 32.5mm; height: 6mm; border: 2px solid #F01860; border-top: 0; position: relative; }
+.capa-tronco::after { content: ""; position: absolute; left: 50%; top: 100%; height: 5mm; border-left: 2px solid #F01860; }
+.capa-final { width: 50mm; margin: 5mm 0 0 40mm; text-align: center; background: #D3125A; color: #FFFFFF; font-weight: bold; border-radius: 8px; padding: 2.4mm 0; font-size: 10pt; }
+.capa-rodape { position: absolute; left: 22mm; bottom: 20mm; font-size: 10pt; color: #B8B8CC; }
+.capa-rodape p { margin: 0 0 2mm; }
+.capa-rodape b { color: #F5F5FA; }
+.capa-rodape .mono { color: #F01860; }
+
+/* ------------------------------------------------ títulos */
+h2 { counter-increment: secao; font-size: 17pt; font-weight: 800; color: #15152B; margin: 0 0 9pt; padding: 1pt 0 1pt 9pt; border-left: 6px solid #F01860; page-break-before: always; page-break-after: avoid; }
+h2::before { content: counter(secao) " · "; color: #C80F50; }
+h2.sem-numero { counter-increment: none; }
+h2.sem-numero::before { content: none; }
+h3 { font-size: 11.3pt; color: #C80F50; margin: 12pt 0 5pt; page-break-after: avoid; }
+h4 { font-size: 9.6pt; color: #15152B; margin: 6pt 0 3pt; page-break-after: avoid; }
+.sumario { page-break-after: always; }
+.sumario h2 { page-break-before: avoid; }
+.sumario ol { font-size: 12pt; line-height: 1.85; padding-left: 22pt; }
+.sumario li::marker { color: #C80F50; font-weight: bold; }
+
+/* ------------------------------------------------ blocos */
+.nota-box { background: #F4F4F8; border-left: 4px solid #F01860; border-radius: 8px; padding: 7pt 10pt 4pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
+.nota-box--perigo { border-left-color: #C8102E; }
+.nota-t { font-weight: bold; color: #15152B; margin-bottom: 4pt; }
+.formula { font-family: "DejaVu Sans Mono"; font-size: 9.4pt; background: #FFFFFF; border: 1px solid #D8D8E4; border-radius: 8px; padding: 5pt 8pt; margin: 4pt 0 7pt; text-align: center; color: #15152B; }
+.cols { display: flex; gap: 8pt; margin: 4pt 0; }
+.cols > * { flex: 1; min-width: 0; }
+.card { border: 1px solid #D8D8E4; border-radius: 14px; padding: 7pt 9pt 3pt; background: #F4F4F8; page-break-inside: avoid; }
+.card--acento { border-color: #F01860; background: #FFFFFF; }
+.card-t { font-weight: bold; color: #15152B; margin-bottom: 4pt; }
+.card p { font-size: 8.8pt; }
+.cita { font-style: italic; color: #15152B; }
+
+/* tokens */
+.fichas { margin: 2pt 0 8pt; line-height: 2; }
+.ficha { font-family: "DejaVu Sans Mono"; font-size: 8.4pt; border: 1px solid; border-radius: 4px; padding: 0.5pt 3pt; margin-right: 2pt; white-space: pre; }
+.ficha--0 { color: #C80F50; border-color: #F01860; background: #FDEEF3; }
+.ficha--1 { color: #0B6BA8; border-color: #0B6BA8; background: #EAF3FA; }
+.ficha--2 { color: #0A7A55; border-color: #0A7A55; background: #E8F5F0; }
+.ficha--3 { color: #4B4BD6; border-color: #4B4BD6; background: #EEF0FB; }
+
+/* árvore */
+.arvore { display: flex; gap: 10pt; margin: 6pt 0 0; page-break-inside: avoid; }
+.galho { flex: 1; border: 1px solid #D8D8E4; background: #F4F4F8; border-radius: 14px; padding: 7pt; text-align: center; }
+.galho b { display: block; color: #C80F50; }
+.galho small { display: block; color: #55556E; font-size: 7.8pt; margin-bottom: 3pt; }
+.galho span { display: block; background: #FFFFFF; border: 1px solid #D8D8E4; border-radius: 20px; padding: 2pt 0; margin-top: 3pt; font-size: 8.6pt; }
+.tronco { height: 12pt; margin: 0 25%; border: 2px solid #F01860; border-top: 0; position: relative; }
+.tronco::after { content: ""; position: absolute; left: 50%; top: 100%; height: 9pt; border-left: 2px solid #F01860; }
+.final { margin: 9pt auto 8pt; width: 75%; text-align: center; background: #D3125A; color: #FFFFFF; font-weight: bold; border-radius: 8px; padding: 4pt; font-size: 9pt; }
+
+/* ------------------------------------------------ tabelas */
+table.t { width: 100%; border-collapse: collapse; margin: 4pt 0 9pt; font-size: 8.6pt; page-break-inside: avoid; }
+table.t th { background: #D3125A; color: #FFFFFF; text-align: left; padding: 3.5pt 5pt; font-weight: bold; }
+table.t td { padding: 3pt 5pt; border-bottom: 1px solid #D8D8E4; vertical-align: top; }
+table.t tr { page-break-inside: avoid; }
+table.t tr:nth-child(odd) td { background: #F4F4F8; }
+table.t td:first-child { font-weight: bold; }
+table.roteiro td:first-child { width: 25mm; }
+table.glossario td:first-child { width: 40mm; }
+table.cos td:first-child { font-weight: normal; }
+table.cos td.num { font-family: "DejaVu Sans Mono"; text-align: right; width: 22mm; }
+
+table.aval { width: 100%; border-collapse: collapse; font-size: 7.6pt; margin: 4pt 0 6pt; page-break-inside: avoid; }
+table.aval th { background: #D3125A; color: #FFFFFF; padding: 3pt; font-weight: bold; text-align: center; }
+table.aval th.esq { text-align: left; }
+table.aval td { padding: 1.8pt 3pt; border-bottom: 1px solid #D8D8E4; text-align: center; font-family: "DejaVu Sans Mono"; white-space: nowrap; }
+table.aval td.esq { text-align: left; font-family: "DejaVu Sans"; }
+table.aval tr.grupo td { border-top: 1.4pt solid #6B6B80; }
+table.aval td.ok { color: #0A7A55; font-weight: bold; }
+table.aval td.bad { color: #C8102E; font-weight: bold; }
+table.aval td.tipo { color: #55556E; font-family: "DejaVu Sans"; }
+table.aval tr.d256 td, table.aval tr.rr td { background: #F4F4F8; }
+ol.perguntas { font-size: 8.1pt; color: #55556E; margin-bottom: 8pt; }
+ol.perguntas li { margin-bottom: 0.5pt; }
+
+/* ------------------------------------------------ código e figuras */
+pre.codigo { font-family: "DejaVu Sans Mono"; font-size: 7.9pt; line-height: 1.4; background: #15152B; color: #F5F5FA; border-left: 4px solid #F01860; padding: 7pt 9pt; border-radius: 8px; white-space: pre-wrap; margin: 4pt 0 8pt; page-break-inside: avoid; }
+.figura { margin: 6pt 0 10pt; page-break-inside: avoid; }
+.figura svg { width: 100%; height: auto; }
+ol.refs { font-size: 8.3pt; }
+ol.refs li { margin-bottom: 3.5pt; }

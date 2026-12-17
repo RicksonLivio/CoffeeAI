@@ -48,8 +48,8 @@ afterEach(() => {
 
 const good = {
   sessao: 'sessao_teste_123',
-  pergunta: 'Quem é o Harvey?',
-  trechos: [{ id: 3, texto: 'Harvey é um husky, o cachorro do professor Rickson Gaspar.' }],
+  pergunta: 'O que é PUPD?',
+  trechos: [{ id: 3, texto: 'PUPD. poliúria e polidipsia: urinar e beber muito.' }],
 };
 
 function req(body: unknown, { origin = ORIGIN, method = 'POST', ip = '1.2.3.4' } = {}) {
@@ -60,9 +60,9 @@ function req(body: unknown, { origin = ORIGIN, method = 'POST', ip = '1.2.3.4' }
 }
 
 test('validateCompare accepts a good body and cleans it', () => {
-  const r = validateCompare({ ...good, pergunta: '  Quem é o Harvey?\u0007 ' });
+  const r = validateCompare({ ...good, pergunta: '  O que é PUPD?\u0007 ' });
   assert.equal(r.ok, true);
-  assert.equal(r.data.pergunta, 'Quem é o Harvey?');
+  assert.equal(r.data.pergunta, 'O que é PUPD?');
   assert.equal(r.data.modo, 'ambos');
   assert.deepEqual(r.data.trechos, [{ id: 3, texto: good.trechos[0].texto }]);
 });

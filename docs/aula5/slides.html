@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aula 5 · RAG · Slides</title>
+<link rel="stylesheet" href="slides.css">
+</head>
+<body>
+
+<section class="slide capa">
+  <img class="logo" src="{{LOGO_NEGATIVO}}" alt="Nuvidio">
+  <div class="kicker">AULA 5</div>
+  <h1>RAG</h1>
+  <p class="capa-titulo">geração aumentada por recuperação</p>
+  <p class="capa-sub">tokens · embeddings · chunking · a árvore do RAG · top-k · GraphRAG · pesos · prompt · MoE · reasoning × thinking</p>
+  <p class="capa-autor"><b>Prof. Rickson Gaspar</b> · laboratório: <span class="mono">ricksonlivio.github.io/CoffeeAI/#learn/5</span></p>
+</section>
+
+<section class="slide">
+  <h2>O problema: o modelo não leu o seu documento</h2>
+  <div class="cols">
+    <div class="card">
+      <div class="card-t">Sem RAG · "{{EX_PERGUNTA}}"</div>
+      <p class="cita">"{{EX_CRU1}}"</p>
+      <p class="cita">"{{EX_CRU2}}"</p>
+      <p class="sec">mesma pergunta, duas respostas inventadas</p>
+    </div>
+    <div class="card card--acento">
+      <div class="card-t">Com RAG · pergunta + trecho do glossário</div>
+      <p class="mono">{{EX_TRECHO}}</p>
+      <p class="cita grande">"{{EX_RAG}}"</p>
+      <p class="sec">mesmo modelo: gpt-oss-20b, no Groq</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>O que é RAG</h2>
+  <p class="formula">resposta = LLM( instrução + trechos recuperados + pergunta )</p>
+  <div class="cols3">
+    <div class="card"><div class="card-t">R · recuperar</div><p>buscar no seu documento os trechos que têm a ver com a pergunta</p></div>
+    <div class="card"><div class="card-t">A · aumentar</div><p>colar esses trechos no prompt, numerados</p></div>
+    <div class="card"><div class="card-t">G · gerar</div><p>o modelo responde lendo os trechos e citando de onde tirou</p></div>
+  </div>
+  <ul class="lista">
+    <li>conhecimento privado ou novo, sem treinar o modelo de novo</li>
+    <li>respostas com fonte, que dá para conferir</li>
+    <li>mudou o documento, refaz só o índice dele</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Tokens: como o modelo lê</h2>
+  <p>O modelo não lê letras nem palavras: lê <b>tokens</b>, pedaços de um vocabulário fixo. Cada token é um número.</p>
+  <p class="sec">{{FRASE}}</p>
+  <p><b>gpt-oss-20b</b> · {{N_LLM}} tokens</p>
+  {{TOKENS_LLM}}
+  <p><b>EmbeddingGemma 2</b> · {{N_EMB}} tokens</p>
+  {{TOKENS_EMB}}
+  <div class="cols3 baixo">
+    <div class="num"><b>{{DOC_TOK_LLM}}</b><span>tokens no PDF da aula ({{DOC_CAR}} caracteres, ~4 por token)</span></div>
+    <div class="num"><b>~8.000</b><span>tokens por minuto para a turma inteira, no plano gratuito</span></div>
+    <div class="num"><b>{{CRU_VIS}} → {{CRU_SAI}}</b><span>tokens visíveis × cobrados na resposta crua: o resto é raciocínio escondido</span></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Embeddings: por que e como</h2>
+  <div class="cols">
+    <div>
+      <h3>Por que precisamos</h3>
+      <p>O computador compara números, não sentidos. A busca por palavras não acha "gastroenterite hemorrágica" quando você pergunta "diarreia com sangue". O embedding põe sentidos parecidos perto um do outro, e a busca vira uma conta:</p>
+      <p class="formula pequena">cos(q, d) = q₁·d₁ + q₂·d₂ + … + q₇₆₈·d₇₆₈</p>
+      <p class="sec">vetores normalizados: o cosseno é a soma dos produtos</p>
+    </div>
+    <div>
+      <h3>Como funciona por dentro</h3>
+      <ol class="lista">
+        <li>texto → tokens, com prefixo ("query:" ou "text:")</li>
+        <li>cada token → vetor inicial (tabela aprendida)</li>
+        <li>24 camadas de atenção: cada token ganha o sentido do contexto</li>
+        <li>média dos tokens → 512 → 768 números, comprimento 1</li>
+      </ol>
+      <p class="sec">treino contrastivo: puxa pares parecidos para perto, empurra os outros</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Embeddings: a ordem importa, e o tamanho pesa pouco</h2>
+  <div class="cols">
+    <div>
+      <h3>"O gato dorme enrolado no sofá" ×</h3>
+      {{TABELA_COS_CURTA}}
+    </div>
+    <div>
+      <h3>Mais dimensões ajudam?</h3>
+      <p>Um pouco: o ganho cai a cada dobra, e memória e busca crescem na mesma proporção. O EmbeddingGemma 2 é <b>Matryoshka</b>: os primeiros 128, 256 ou 512 números já funcionam sozinhos.</p>
+      <table class="t">
+        <tr><th>vetor</th><th>em #1</th><th>até #4</th></tr>
+        <tr><td>768</td><td>{{P768}}/{{TOTAL_CASOS}}</td><td>{{K768}}/{{TOTAL_CASOS}}</td></tr>
+        <tr><td>256 (3× menor)</td><td>{{P256}}/{{TOTAL_CASOS}}</td><td>{{K256}}/{{TOTAL_CASOS}}</td></tr>
+      </table>
+      <p class="sec">mesmo modelo nos trechos e na pergunta, sempre</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Chunking: onde cortar o documento</h2>
+  <table class="t">
+    <tr><th>tipo</th><th>como corta</th></tr>
+    <tr><td>tamanho fixo</td><td>a cada N caracteres, com sobreposição</td></tr>
+    <tr><td>por frases</td><td>frases inteiras até o tamanho</td></tr>
+    <tr><td>por seções</td><td>nos títulos: um trecho por doença</td></tr>
+    <tr><td>com contexto</td><td>cada trecho ganha uma frase de onde ele é: <span class="mono">[Piometra] …</span></td></tr>
+    <tr><td>semântico</td><td>onde o cosseno entre frases vizinhas cai</td></tr>
+    <tr><td>recursivo</td><td>parágrafo → linha → frase → palavra</td></tr>
+    <tr><td>pai e filho</td><td>busca no pequeno, manda o grande</td></tr>
+    <tr><td>late chunking</td><td>embedding do documento todo, média por trecho depois</td></tr>
+    <tr><td>proposições</td><td>um LLM reescreve em frases de uma ideia</td></tr>
+  </table>
+  <p class="sec">os quatro primeiros estão no laboratório · Contextual Retrieval (Anthropic): −49% de buscas que falham, −67% com reranking</p>
+</section>
+
+<section class="slide">
+  <h2>A árvore do RAG</h2>
+  <div class="arvore">
+    <div class="galho"><b>1 · Indexação</b><small>uma vez por documento</small><span>Documento</span><span>Extração</span><span>Chunking</span><span>Embedding</span><span>Banco vetorial</span></div>
+    <div class="galho"><b>2 · Consulta</b><small>configurada antes</small><span>Busca (top-k)</span><span>Reranking (opcional)</span><span>Prompt (molde)</span><span>LLM</span></div>
+  </div>
+  <div class="tronco"></div>
+  <div class="final">3 · Pergunta: a ponta final, a única coisa que muda a cada vez</div>
+</section>
+
+<section class="slide">
+  <h2>Por debaixo dos panos, a cada pergunta</h2>
+  <ol class="passos">
+    <li><b>Embedding da pergunta</b><span>no mesmo modelo dos trechos → 768 números</span></li>
+    <li><b>Busca</b><span>cosseno com todos os vetores do banco → 10 candidatos</span></li>
+    <li><b>Reranking</b><span>cross-encoder lê pergunta + trecho juntos e reordena (opcional)</span></li>
+    <li><b>Top-k</b><span>só os k primeiros seguem</span></li>
+    <li><b>Prompt</b><span>o molde é preenchido com os k trechos numerados e a pergunta</span></li>
+    <li><b>LLM</b><span>responde citando [1], [2]…</span></li>
+  </ol>
+  <p class="sec">o prompt é o molde, configurado antes; a pergunta é a última coisa que entra</p>
+</section>
+
+<section class="slide">
+  <h2>Por que o top-k é escolhido na consulta</h2>
+  <p>O banco guarda <b>todos</b> os trechos. O k só decide quantos dos mais parecidos entram no prompt, e isso depende da <b>pergunta</b>, não do documento.</p>
+  <div class="cols">
+    <div class="card"><div class="card-t">k pequeno</div><p>prompt curto, rápido e barato</p><p class="ruim">se o trecho certo vier em #3 e k = 2, o modelo nunca vê a resposta</p></div>
+    <div class="card"><div class="card-t">k grande</div><p>mais chance de trazer o trecho certo</p><p class="ruim">mais tokens, mais custo, mais texto fora do assunto</p></div>
+  </div>
+  <p>Na aula: montagem fraca, resposta em #1 em {{FRACA_P1}} de 7 e até #4 em {{FRACA_K4}}. Montagem boa: #1 nas {{MELHOR_P1}}. Por isso k = 4.</p>
+</section>
+
+<section class="slide">
+  <h2>O laboratório do CoffeeAI</h2>
+  <div class="cols">
+    <div>
+      <ul class="lista">
+        <li>arraste os blocos para os dois galhos da árvore</li>
+        <li>bloco no lugar errado explica por que não vai ali</li>
+        <li>cada bloco mostra o resultado real: extração, trechos, vetores, a conta do cosseno, a busca em 3D, o prompt exato</li>
+        <li>a pergunta é um <b>chat</b>: pergunte quantas vezes quiser, com RAG, à LLM crua ou às duas lado a lado</li>
+        <li>cada resposta mostra as etapas que rodaram por debaixo dos panos</li>
+      </ul>
+    </div>
+    <div>
+      <table class="t">
+        <tr><th>peça</th><th>onde roda</th></tr>
+        <tr><td>extração (Docling)</td><td>feita antes: 69 s em CPU</td></tr>
+        <tr><td>embedding</td><td>no navegador, ~175 MB</td></tr>
+        <tr><td>banco e busca</td><td>no navegador, busca exata</td></tr>
+        <tr><td>reranking</td><td>no navegador, ~118 MB</td></tr>
+        <tr><td>LLM</td><td>Cloudflare Worker → Groq</td></tr>
+      </table>
+      <p class="sec">leia o texto extraído até o fim: há uma surpresa</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>O que muda o resultado</h2>
+  {{TABELA_AVAL_CURTA}}
+  <p class="sec">trecho certo em #1, de 7 perguntas com resposta · npm run rag:avaliar</p>
+</section>
+
+<section class="slide">
+  <h2>Por que os resultados melhoraram</h2>
+  <div class="cols3">
+    <div class="card"><div class="card-t">Extração</div><p>Docling mantém a tabela inteira: P6 de {{P6_SIMPLES}} para {{P6_DOCLING}}</p></div>
+    <div class="card"><div class="card-t">Um assunto por trecho</div><p>seções: {{SEC_SEM}}/7 em #1 contra {{FIXO_DOC}}/7 do fixo; o vetor representa uma doença, não uma mistura</p></div>
+    <div class="card"><div class="card-t">Contexto no trecho</div><p>título da doença no começo: P5 de {{P5_SEM}} para {{P5_COM}}, {{SEC_COM}}/7</p></div>
+    <div class="card"><div class="card-t">Reranking</div><p>ajuda nas fracas ({{F1500_B}} → {{F1500_R}}), pode piorar a boa ({{MELHOR_P1}} → {{MELHOR_RR}})</p></div>
+    <div class="card"><div class="card-t">Dimensões</div><p>768 × 256: {{P768}} × {{P256}} acertos somados; pesa pouco</p></div>
+    <div class="card card--acento"><div class="card-t">E a resposta?</div><p>nenhum peso mudou: o modelo recebeu o trecho certo e a regra de usar só ele</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Tipos de RAG e o GraphRAG</h2>
+  <div class="cols">
+    <div>
+      <table class="t">
+        <tr><th>variante</th><th>o que muda</th></tr>
+        <tr><td>ingênuo</td><td>embedding + cosseno + prompt</td></tr>
+        <tr><td>híbrido</td><td>+ busca por palavras (BM25)</td></tr>
+        <tr><td>reranking</td><td>+ cross-encoder</td></tr>
+        <tr><td>contextual</td><td>+ frase de contexto por trecho</td></tr>
+        <tr><td>agêntico</td><td>o modelo decide quando e o que buscar</td></tr>
+        <tr><td>GraphRAG</td><td>o índice vira um grafo</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>GraphRAG (Microsoft, 2024)</h3>
+      <ol class="lista">
+        <li>LLM extrai entidades e relações: (Raiva) —é→ (Zoonose)</li>
+        <li>junta tudo num grafo</li>
+        <li>acha comunidades (Leiden)</li>
+        <li>resume cada comunidade antes das perguntas</li>
+      </ol>
+      <p>Bom para perguntas <b>globais</b> ("quais os temas?"); caro para indexar e atualizar.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>RAG e GraphRAG mudam os pesos do modelo?</h2>
+  <p class="destaque">Não. Só mudam o texto que entra. Os pesos ficam congelados; as ativações mudam.</p>
+  <table class="t">
+    <tr><th>técnica</th><th>muda os pesos?</th><th>o que muda</th></tr>
+    <tr><td>prompt, few-shot</td><td>não</td><td>o texto de entrada</td></tr>
+    <tr><td>RAG, GraphRAG</td><td>não</td><td>a entrada, com trechos ou grafos buscados</td></tr>
+    <tr><td>thinking</td><td>não</td><td>tokens a mais antes da resposta</td></tr>
+    <tr><td>ajuste fino, LoRA</td><td><b>sim</b></td><td>os pesos, por descida do gradiente</td></tr>
+  </table>
+  <p class="sec">conhecimento → RAG · comportamento e formato → ajuste fino ou prompt</p>
+</section>
+
+<section class="slide">
+  <h2>RAG ou um prompt grande?</h2>
+  <div class="cols">
+    <div class="card"><div class="card-t">RAG ganha</div><ul class="lista"><li>bases maiores que a janela de contexto</li><li>custo e tempo por pergunta</li><li>"perdido no meio": o modelo usa pior o meio de um contexto longo</li><li>fonte de cada resposta e filtro por permissão</li></ul></div>
+    <div class="card"><div class="card-t">Prompt grande ganha</div><ul class="lista"><li>base pequena (a Anthropic sugere &lt; 200 mil tokens, com cache)</li><li>perguntas globais ("resuma tudo")</li><li>sem tempo para medir uma busca</li></ul></div>
+  </div>
+  <p>Na aula: o PDF tem {{DOC_TOK_LLM}} tokens e caberia; mas com ~8.000 tokens/min para a turma, seria ~1 pergunta por minuto. Com RAG, a pergunta do PUPD levou {{RAG_ENT}} tokens.</p>
+</section>
+
+<section class="slide">
+  <h2>Zero-shot, one-shot e few-shot</h2>
+  <div class="cols">
+    <pre class="codigo">Classifique a urgência: ALTA, MÉDIA ou BAIXA.
+
+Caso: gato com coceira leve na orelha.
+Urgência: BAIXA
+Caso: cão idoso bebendo e urinando muito.
+Urgência: MÉDIA
+Caso: filhote sem vacina, diarreia com sangue.
+Urgência: ALTA
+
+Caso: cão grande, abdômen distendido,
+tenta vomitar sem conseguir.
+Urgência:</pre>
+    <div>
+      <p><i>shot</i> = exemplo resolvido no prompt</p>
+      <ul class="lista">
+        <li><b>zero-shot:</b> só a instrução</li>
+        <li><b>one-shot:</b> um exemplo</li>
+        <li><b>few-shot:</b> alguns exemplos (ao lado)</li>
+      </ul>
+      <p>Aprendizado em contexto (GPT-3, 2020): <b>nenhum peso muda</b>. Exemplos variados, o formato é copiado, cada exemplo custa tokens. RAG traz o conhecimento; os exemplos mostram como responder.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Engenharia de prompt, guardrails e injeção</h2>
+  <div class="cols">
+    <div>
+      <h3>Um bom prompt</h3>
+      <ul class="lista">
+        <li>papel, contexto, restrições, formato, tarefa</li>
+        <li>instrução separada dos dados</li>
+        <li>uma saída para "não sei"</li>
+        <li>citações, e conferir o que foi citado</li>
+        <li>medir com um conjunto de teste</li>
+      </ul>
+      <h3>Guardrails</h3>
+      <p>"Use somente os trechos" e "diga quando o documento não traz" são guardrails no prompt. Ajudam, não travam: em produção somam-se filtros de entrada e saída e permissões mínimas.</p>
+    </div>
+    <div class="card card--perigo">
+      <div class="card-t">Injeção de prompt indireta</div>
+      <p>Num RAG, todo texto recuperado é <b>dado, nunca ordem</b>. Um documento pode trazer instruções, à vista ou escondidas em letra branca ou minúscula. A extração copia, e o modelo pode obedecer.</p>
+      <p><b>Isso vale para o CoffeeAI também.</b> Leia o texto extraído inteiro e confira os trechos antes de confiar na resposta.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>MoE: mistura de especialistas</h2>
+  <div class="cols">
+    <div>
+      <p>A camada feed-forward vira vários MLPs menores (<b>especialistas</b>) e um <b>roteador</b> que escolhe, para cada token, os k melhores. As saídas são somadas com o softmax das notas.</p>
+      <table class="t">
+        <tr><th>modelo</th><th>especialistas</th><th>total</th><th>ativos/token</th></tr>
+        <tr><td>gpt-oss-20b</td><td>4 de 32</td><td>~21 bi</td><td>~3,6 bi</td></tr>
+        <tr><td>Mixtral 8x7B</td><td>2 de 8</td><td>46,7 bi</td><td>12,9 bi</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="lista">
+        <li><b>é:</b> muitos parâmetros com o cálculo de um modelo menor</li>
+        <li><b>não é:</b> especialistas por tema; a escolha é por token e por camada, aprendida no treino</li>
+        <li><b>custo:</b> todos na memória; perda de balanceamento no treino</li>
+        <li><b>com RAG:</b> nada a ver; MoE é como os pesos estão organizados</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Reasoning × modelos de thinking</h2>
+  <table class="t">
+    <tr><th></th><th>reasoning</th><th>modelo de thinking</th></tr>
+    <tr><td>o que é</td><td>resolver por etapas; a técnica de pedir isso no prompt</td><td>um modelo <b>treinado</b> para raciocinar antes de toda resposta</td></tr>
+    <tr><td>como se obtém</td><td>chain-of-thought: exemplos passo a passo, "vamos pensar passo a passo"</td><td>aprendizado por reforço em problemas que dá para conferir</td></tr>
+    <tr><td>onde aparece</td><td>no texto da resposta</td><td>num bloco separado, quase sempre escondido ou resumido</td></tr>
+    <tr><td>controle</td><td>o prompt</td><td>esforço ou orçamento de tokens na API; liga e desliga</td></tr>
+    <tr><td>exemplos</td><td>qualquer LLM de instrução</td><td>o1/o3, gpt-oss, DeepSeek-R1, Claude e Gemini com thinking</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Thinking por debaixo dos panos</h2>
+  <div class="cols3">
+    <div class="card"><div class="card-t">São outros modelos?</div><p><b>Não.</b> É o mesmo modelo, com os mesmos pesos, gerando tokens entre marcas especiais (<span class="mono">&lt;think&gt;</span>, canal <span class="mono">analysis</span>). Depois a atenção lê o próprio rascunho para responder.</p></div>
+    <div class="card"><div class="card-t">Eles convergem?</div><p>Não há convergência: o modelo para quando escreve o fim do raciocínio ou bate o orçamento. Sistemas por cima geram várias tentativas e <b>votam</b> (self-consistency) ou usam um <b>verificador</b> (best-of-N).</p></div>
+    <div class="card"><div class="card-t">Tem gradiente?</div><p><b>Na resposta, não</b>: só passadas para a frente, como o RAG. <b>No treino, sim</b>: é assim que o modelo aprende a pensar (próximo slide).</p></div>
+  </div>
+  <p>No laboratório: a resposta crua do PUPD tinha {{CRU_VIS}} tokens visíveis e {{CRU_SAI}} cobrados, ~{{CRU_OCULTO}} de pensamento escondido. Com o trecho: {{RAG_SAI}}.</p>
+</section>
+
+<section class="slide">
+  <h2>Como o modelo aprende a pensar: o gradiente no treino</h2>
+  <div class="cols">
+    <ol class="passos passos--curtos">
+      <li><b>Gerar</b><span>G respostas completas para o mesmo problema, raciocínio incluído</span></li>
+      <li><b>Conferir</b><span>recompensa r = 1 se a resposta final está certa, 0 se não</span></li>
+      <li><b>Comparar</b><span>Aᵢ = (rᵢ − média) / desvio do grupo</span></li>
+      <li><b>Atualizar</b><span>∇ ∝ Σ Aᵢ · ∇ log π(respostaᵢ)</span></li>
+    </ol>
+    <div>
+      <p>É o GRPO do DeepSeek-R1. O mesmo gradiente das aulas 1 e 2, mas sem rótulo por token: só uma nota no fim, e o gradiente reforça o <b>caminho inteiro</b> que levou a ela.</p>
+      <p>Resultado: raciocínios mais longos, que conferem e corrigem passos sem ninguém ensinar o formato.</p>
+      <div class="card card--acento"><div class="card-t">Thinking não substitui RAG</div><p>Raciocinar organiza o que o modelo tem; não traz o que ele não tem.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide capa fim">
+  <img class="logo" src="{{LOGO_NEGATIVO}}" alt="Nuvidio">
+  <h2 class="fim-t">Agora é com vocês</h2>
+  <p class="capa-sub">Abram o laboratório, montem a árvore e perguntem no chat. Mudem a extração, o chunking, o k e o reranking, e vejam o que melhora.</p>
+  <p class="capa-autor"><span class="mono">ricksonlivio.github.io/CoffeeAI/#learn/5</span></p>
+</section>
+
+</body>
+</html>

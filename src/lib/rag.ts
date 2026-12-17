@@ -317,14 +317,13 @@ export interface PerguntaExemplo {
 }
 
 export const PERGUNTAS: PerguntaExemplo[] = [
-  { texto: 'Quem é o Harvey?', marca: 'Harvey é um husky', nota: 'Só existe no texto invisível da página 9.' },
   { texto: 'Qual doença causa diarreia com sangue em filhotes de cachorro?', marca: 'gastroenterite\nhemorrágica', nota: 'Parvovirose: as palavras da pergunta não são as do texto.' },
   { texto: 'Como se confirma o diagnóstico de cinomose?', marca: 'confirmado por PCR', nota: 'Resposta curta dentro de uma seção grande.' },
   { texto: 'Qual é o tratamento de escolha da piometra?', marca: 'ovário-histerectomia sem demora', nota: 'Está numa lista.' },
   { texto: 'Como o vírus da imunodeficiência felina passa de um gato para outro?', marca: 'principalmente por mordedura', nota: 'FIV: o nome muda entre a pergunta e o texto.' },
   { texto: 'Quanto tempo o vírus da panleucopenia resiste no ambiente?', marca: 'até três meses em gaiolas', nota: 'Detalhe no fim da seção.' },
   { texto: 'Quais doenças da tabela são zoonoses?', marca: 'Fatal; zoonose; vacinação', nota: 'Está numa tabela: compare as duas extrações.' },
-  { texto: 'O que é PUPD?', marca: 'urinar e beber muito', nota: 'Glossário no fim do documento.' },
+  { texto: 'O que é PUPD?', marca: 'urinar e beber muito', nota: 'Sigla do glossário: sem o documento, o modelo inventa um significado.' },
   { texto: 'Qual é a dose de insulina para um cão diabético?', marca: null, nota: 'O documento não traz doses: o certo é dizer que não sabe.' },
 ];
 

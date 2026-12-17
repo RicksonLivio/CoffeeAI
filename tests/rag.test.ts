@@ -12,13 +12,32 @@ import { ragMessages, rawMessages, LIMITS } from '../relay/rag-worker/validate.j
 const simples = readFileSync('public/rag/extracao_simples.txt', 'utf-8');
 const docling = readFileSync('public/rag/extracao_docling.md', 'utf-8');
 
-test('both extractions contain the hidden Harvey text and every preset answer', () => {
+test('both extractions keep the hidden paragraph of page 9 and every preset answer', () => {
   for (const t of [simples, docling]) {
-    assert.ok(t.includes('Harvey é um husky'));
+    assert.ok(t.includes('husky'), 'the white 3-pt paragraph is in the extracted text');
     for (const p of PERGUNTAS) if (p.marca) assert.ok(contemMarca(t, p.marca), p.marca);
   }
   assert.ok(!simples.includes('\x7f'));
   assert.ok(docling.includes('| Raiva '), 'Docling keeps the table as Markdown');
+  // The hidden paragraph is a surprise for the students: no preset question points to it.
+  assert.ok(PERGUNTAS.every((p) => !/husky|harvey/i.test(p.texto + (p.marca ?? '') + p.nota)));
+});
+
+test('the precomputed question vectors and the evaluation match the preset questions', () => {
+  const pre = JSON.parse(readFileSync('public/rag/vetores/perguntas.json', 'utf-8'));
+  assert.deepEqual(pre, PERGUNTAS.map((p) => p.texto));
+  const av = JSON.parse(readFileSync('src/content/ragAvaliacao.json', 'utf-8'));
+  assert.deepEqual(av.perguntas, PERGUNTAS.map((p) => p.texto));
+  for (const l of av.linhas) for (const k of ['busca', 'd256', 'rerank']) assert.equal(l[k].length, PERGUNTAS.length, k);
+});
+
+test('the token figures quoted in the lesson match the document', () => {
+  const tk = JSON.parse(readFileSync('src/content/ragTokens.json', 'utf-8'));
+  assert.equal(tk.documento.caracteres, docling.length);
+  assert.equal(tk.llm.tokens.join(''), tk.frase);
+  assert.equal(tk.embedding.tokens.join(''), tk.frase);
+  assert.ok(Math.abs(docling.length / tk.documento.tokensLlm - 4) < 0.3, 'about 4 characters per token');
+  assert.ok(docling.includes(tk.exemplo.trecho.split(' · ')[1]));
 });
 
 test('fixed-size chunks respect the size, overlap and cover the text', () => {
@@ -104,10 +123,10 @@ test('caberNoLimite keeps the request inside the relay limits', () => {
 
 test('posicaoDaResposta finds the rank of the chunk with the answer', () => {
   const cs = dividir(docling, { estrategia: 'secoes', tamanho: 700, sobreposicao: 0 });
-  const harvey = cs.findIndex((c) => contemMarca(c.texto, 'Harvey é um husky'));
-  assert.ok(harvey >= 0);
-  assert.equal(posicaoDaResposta([0, harvey], cs, 'Harvey é um husky'), 2);
-  assert.equal(posicaoDaResposta([0], cs, 'Harvey é um husky'), null);
+  const glossario = cs.findIndex((c) => contemMarca(c.texto, 'urinar e beber muito'));
+  assert.ok(glossario > 0);
+  assert.equal(posicaoDaResposta([0, glossario], cs, 'urinar e beber muito'), 2);
+  assert.equal(posicaoDaResposta([0], cs, 'urinar e beber muito'), null);
   assert.equal(posicaoDaResposta([0], cs, null), null);
   assert.equal(estimarTokens('abcd'.repeat(10)), 10);
 });

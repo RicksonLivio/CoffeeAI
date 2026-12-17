@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aula 5 · RAG · Material de apoio</title>
+<link rel="stylesheet" href="material.css">
+</head>
+<body>
+
+<!-- ================================================================ capa -->
+<section class="capa">
+  <img class="capa-logo" src="{{LOGO_NEGATIVO}}" alt="Nuvidio">
+  <div class="capa-kicker">AULA 5 · MATERIAL DE APOIO</div>
+  <h1>RAG</h1>
+  <p class="capa-titulo">geração aumentada por recuperação</p>
+  <p class="capa-sub">O que é e como funciona: tokens, embeddings, chunking, a árvore do RAG e o top-k. O laboratório do CoffeeAI e por que os resultados melhoram. GraphRAG, pesos do modelo, prompt grande, zero-shot e few-shot, engenharia de prompt e guardrails, MoE, e reasoning × modelos de thinking.</p>
+  <div class="capa-arvore">
+    <div class="capa-galho"><b>1 · Indexação</b><span>Documento</span><span>Extração</span><span>Chunking</span><span>Embedding</span><span>Banco vetorial</span></div>
+    <div class="capa-galho"><b>2 · Consulta</b><span>Busca (top-k)</span><span>Reranking</span><span>Prompt</span><span>LLM</span></div>
+  </div>
+  <div class="capa-tronco"></div>
+  <div class="capa-final">3 · Pergunta</div>
+  <div class="capa-rodape">
+    <p><b>Prof. Rickson Gaspar</b> · Staff AI &amp; MLOps Engineer</p>
+    <p>Laboratório: <span class="mono">ricksonlivio.github.io/CoffeeAI/#learn/5</span></p>
+    <p>Dezembro de 2026</p>
+  </div>
+</section>
+
+<!-- ================================================================ sumário -->
+<section class="sumario">
+  <h2 class="sem-numero">Sumário</h2>
+  <ol>
+    <li>O que é RAG</li>
+    <li>Tokens: como o modelo lê</li>
+    <li>Embeddings: como um texto vira vetor</li>
+    <li>Chunking: como dividir o documento</li>
+    <li>A árvore do RAG e o top-k</li>
+    <li>O laboratório do CoffeeAI</li>
+    <li>O que muda o resultado, e por quê</li>
+    <li>Tipos de RAG e o GraphRAG</li>
+    <li>RAG, GraphRAG e os pesos do modelo</li>
+    <li>RAG ou um prompt grande?</li>
+    <li>Zero-shot, one-shot e few-shot</li>
+    <li>Engenharia de prompt, guardrails e injeção</li>
+    <li>MoE: mistura de especialistas</li>
+    <li>Reasoning × modelos de thinking</li>
+    <li>Glossário</li>
+    <li>Referências</li>
+  </ol>
+</section>
+
+<!-- ================================================================ 1 -->
+<h2>O que é RAG</h2>
+
+<p>Um LLM (modelo de linguagem grande) aprendeu com textos públicos até uma certa data. Ele não leu o manual da sua clínica, o contrato da sua empresa nem o PDF que você recebeu ontem. Perguntado sobre isso, ele chuta com confiança ou diz que não sabe.</p>
+
+<p><b>RAG</b> (<i>Retrieval-Augmented Generation</i>, geração aumentada por recuperação) resolve isso sem treinar o modelo de novo. Antes de chamar o modelo, um programa <b>busca</b> os trechos do seu documento que têm a ver com a pergunta e cola esses trechos no prompt. O modelo responde lendo os trechos, como um aluno numa prova com consulta.</p>
+
+<div class="nota-box">
+  <div class="nota-t">A ideia em uma linha</div>
+  <p class="formula">resposta = LLM( instrução + trechos recuperados + pergunta )</p>
+  <p>O "R" é a busca, o "A" é colar o resultado no prompt e o "G" é o modelo gerando o texto. O nome vem do artigo de Lewis e colegas (Facebook AI, 2020).</p>
+</div>
+
+<h3>O exemplo da aula: "{{EX_PERGUNTA}}"</h3>
+<div class="cols">
+  <div class="card">
+    <div class="card-t">Sem RAG: só a pergunta</div>
+    <p class="cita">"{{EX_CRU1}}"</p>
+    <p class="cita">"{{EX_CRU2}}"</p>
+  </div>
+  <div class="card card--acento">
+    <div class="card-t">Com RAG: pergunta + trecho do glossário</div>
+    <p class="mono pequeno">{{EX_TRECHO}}</p>
+    <p class="cita">"{{EX_RAG}}"</p>
+  </div>
+</div>
+<p class="legenda">Respostas reais do mesmo modelo (gpt-oss-20b, no Groq) à mesma pergunta, em 17/12/2026. Sem o documento, cada vez ele inventa um significado diferente. O [1] aponta o trecho usado.</p>
+
+<h3>Para que serve</h3>
+<ul>
+  <li><b>Conhecimento privado ou novo:</b> documentos internos, normas, prontuários, catálogos, notícias de hoje.</li>
+  <li><b>Respostas com fonte:</b> cada afirmação aponta para o trecho de onde saiu, e dá para conferir.</li>
+  <li><b>Atualizar sem treinar:</b> mudou o documento, refaz o índice daquele documento. O modelo continua o mesmo.</li>
+  <li><b>Menos invenção:</b> com a instrução certa, o modelo diz "o documento não traz isso" em vez de inventar.</li>
+</ul>
+
+<!-- ================================================================ 2 -->
+<h2>Tokens: como o modelo lê</h2>
+
+<p>Um modelo de linguagem não lê letras nem palavras inteiras. Ele lê <b>tokens</b>: pedaços de texto de um vocabulário fixo, aprendido antes do treino. Palavras comuns viram um token só; palavras raras viram vários pedaços. Cada token é um número, e é com esses números que a rede faz as contas.</p>
+
+<h3>A mesma frase, dois tokenizadores</h3>
+<p><b>Frase:</b> {{FRASE}} ({{FRASE_CAR}} caracteres)</p>
+<p class="pequeno"><b>gpt-oss-20b</b> (o LLM da aula): {{N_LLM}} tokens</p>
+{{TOKENS_LLM}}
+<p class="pequeno"><b>EmbeddingGemma 2</b> (o modelo de embedding): {{N_EMB}} tokens</p>
+{{TOKENS_EMB}}
+<p class="legenda">O · marca o espaço, que vai grudado no começo do token. "parvovirose" é rara e vira 4 ou 5 pedaços; "sangue" e "causa" são comuns e viram um só. Cada modelo tem o seu vocabulário: o do gpt-oss tem cerca de 200 mil tokens; o do EmbeddingGemma 2, 262.144.</p>
+
+<h3>Por que isso importa</h3>
+<ul>
+  <li><b>Tudo é medido em tokens:</b> o tamanho máximo do contexto, o preço da API e o limite por minuto. O PDF da aula tem {{DOC_CAR}} caracteres: {{DOC_TOK_LLM}} tokens no gpt-oss e {{DOC_TOK_EMB}} no EmbeddingGemma 2. Em português dá cerca de 4 caracteres por token.</li>
+  <li><b>Limite da turma:</b> a conta gratuita do Groq usada na aula aceita cerca de 8.000 tokens por minuto para todo mundo junto. O PDF inteiro em cada pergunta seria pouco mais de uma pergunta por minuto para a turma inteira.</li>
+  <li><b>Tokens que você não vê:</b> o gpt-oss pensa antes de responder, e esse pensamento conta como saída. A resposta crua de "{{EX_PERGUNTA}}" tinha {{CRU_VIS}} tokens visíveis, mas a API cobrou {{CRU_SAI}} de saída. Com o trecho no prompt foram {{RAG_VIS}} visíveis e {{RAG_SAI}} no total (seção 14).</li>
+  <li><b>O embedding também tem limite:</b> o EmbeddingGemma 2 lê até 8.192 tokens por texto. Os trechos da aula ficam bem abaixo disso.</li>
+</ul>
+
+<!-- ================================================================ 3 -->
+<h2>Embeddings: como um texto vira vetor</h2>
+
+<p>Um modelo de <b>embedding</b> lê um texto e devolve uma lista de números, um vetor. O EmbeddingGemma 2, usado na aula, devolve 768 números. Ele foi treinado para que textos com o mesmo sentido virem vetores que apontam para o mesmo lado, mesmo sem nenhuma palavra em comum.</p>
+
+<h3>Por que precisamos dele</h3>
+<p>O computador não compara sentidos, compara números. Uma busca por palavras só acha quem usa as mesmas palavras: "diarreia com sangue" não acha "gastroenterite hemorrágica". O embedding põe sentidos parecidos perto um do outro, e a busca vira uma conta, o <b>cosseno</b> entre o vetor da pergunta e o de cada trecho:</p>
+<p class="formula">cos(q, d) = (q₁·d₁ + q₂·d₂ + … + q₇₆₈·d₇₆₈) / (‖q‖ · ‖d‖)</p>
+<p>Os vetores saem com comprimento 1, então o denominador vale 1 e o cosseno é só a soma dos produtos. 1 é a mesma direção; quanto maior, mais parecidos.</p>
+
+<h3>Como funciona por dentro</h3>
+<ol>
+  <li>O texto vira tokens, com um prefixo que diz o papel dele: <span class="mono">title: none | text: …</span> para um trecho, <span class="mono">task: search result | query: …</span> para uma pergunta.</li>
+  <li>Cada token vira um vetor inicial, tirado de uma tabela aprendida (a camada de embedding de tokens).</li>
+  <li>24 camadas de Transformer misturam os tokens com <b>atenção</b>: cada token olha os outros, e "sangue" perto de "diarreia" ganha um sentido diferente de "sangue" perto de "doação".</li>
+  <li>A média de todos os tokens (<i>mean pooling</i>) vira um vetor de 512 números; uma camada final leva a 768 e normaliza para comprimento 1.</li>
+</ol>
+<p>O treino é <b>contrastivo</b>: o modelo recebe pares que significam a mesma coisa (pergunta e resposta, frase e paráfrase) e pares que não, e a perda puxa os vetores dos parecidos para perto e empurra os outros para longe. É descida do gradiente, como nas aulas 1 e 2, com outra função de perda.</p>
+
+<h3>Exemplo real: dez frases</h3>
+<p>Cosseno de "O gato dorme enrolado no sofá" com as outras nove, em 768 dimensões:</p>
+{{TABELA_COS}}
+<p>Os números ficam próximos uns dos outros: o que importa é a <b>ordem</b>. As duas frases de gato vêm primeiro e as de outro assunto por último. No site, o gráfico 3D (PCA) dessas frases guarda só {{VARIANCIA}}% da variação dos 768 números, por isso a tabela, e não o desenho, é a medida de verdade.</p>
+
+<h3>Tamanho do vetor: mais dimensões ajudam?</h3>
+<p>Um pouco. Mais números dão espaço para separar mais nuances, mas o ganho cai a cada dobra, e a memória e o tempo da busca crescem na mesma proporção. O EmbeddingGemma 2 foi treinado no estilo <b>Matryoshka</b>: os primeiros 128, 256 ou 512 números já funcionam sozinhos, como bonecas russas. Basta cortar e normalizar de novo.</p>
+<table class="t">
+  <tr><th>vetor</th><th>memória por trecho</th><th>trecho certo em #1</th><th>trecho certo até #4</th></tr>
+  <tr><td>768 números</td><td>3 KB (float32)</td><td>{{P768}} de {{TOTAL_CASOS}}</td><td>{{K768}} de {{TOTAL_CASOS}}</td></tr>
+  <tr><td>256 números</td><td>1 KB (3× menos)</td><td>{{P256}} de {{TOTAL_CASOS}}</td><td>{{K256}} de {{TOTAL_CASOS}}</td></tr>
+</table>
+<p class="legenda">Soma das 8 montagens da avaliação (seção 7), 7 perguntas com resposta em cada uma. Na melhor montagem, 768 e 256 deram o mesmo resultado.</p>
+<p>A qualidade vem mais do treino do modelo e de trechos bem cortados do que do tamanho do vetor. Regra de ouro: trechos e pergunta passam pelo <b>mesmo modelo</b>, com o mesmo tamanho. Vetores de modelos diferentes não se comparam, como medir uma coisa em metros e outra em pés.</p>
+
+<!-- ================================================================ 4 -->
+<h2>Chunking: como dividir o documento</h2>
+
+<p>O embedding resume um texto inteiro num único vetor. Se o trecho fala de cinco doenças, o vetor vira uma média delas e não se parece com nenhuma pergunta. Se o trecho é pequeno demais, perde o contexto: "Diagnóstico: PCR" sem dizer de qual doença. <b>Chunking</b> é escolher onde cortar.</p>
+
+<table class="t">
+  <tr><th>tipo</th><th>na aula</th><th>como corta</th></tr>
+  <tr><td>Tamanho fixo</td><td>sim</td><td>a cada N caracteres (ou tokens), com sobreposição para não perder o que cai na borda; corta no meio de assuntos</td></tr>
+  <tr><td>Por frases</td><td>sim</td><td>junta frases inteiras até chegar ao tamanho; não quebra frases, mas ignora títulos</td></tr>
+  <tr><td>Por seções (estrutura)</td><td>sim</td><td>corta nos títulos do documento, aqui um trecho por doença; precisa de uma extração que preserve os títulos (Docling)</td></tr>
+  <tr><td>Com contexto (<i>contextual chunking</i>)</td><td>versão simples</td><td>antes do embedding, cada trecho ganha uma frase dizendo de onde ele é; na Anthropic um LLM escreve a frase lendo o documento; na aula, a caixinha põe o título do tópico: <span class="mono">[Piometra] …</span></td></tr>
+  <tr><td>Semântico</td><td>não</td><td>faz o embedding de cada frase e corta onde o assunto muda, isto é, onde o cosseno entre frases vizinhas cai</td></tr>
+  <tr><td>Recursivo</td><td>não</td><td>tenta por parágrafo; se ainda for grande, por linha, depois por frase, depois por palavra (padrão do LangChain)</td></tr>
+  <tr><td>Pai e filho (<i>small-to-big</i>)</td><td>não</td><td>busca em trechos pequenos, que dão vetores precisos, e manda ao LLM o trecho maior que os contém</td></tr>
+  <tr><td>Late chunking</td><td>não</td><td>passa o documento inteiro pelo modelo de embedding e só depois tira a média por trecho; cada vetor já "leu" o resto</td></tr>
+  <tr><td>Por proposições</td><td>não</td><td>um LLM reescreve o texto como frases curtas e independentes, uma ideia por trecho; bom para fatos, caro para indexar</td></tr>
+</table>
+
+<div class="nota-box">
+  <div class="nota-t">Contextual Retrieval (Anthropic)</div>
+  <p>Com uma frase de contexto em cada trecho antes do embedding, as buscas que falham caíram 49%; somando o reranking, 67%. Na avaliação da aula, a versão simples com o título levou a montagem por seções de {{SEC_SEM}} para {{SEC_COM}} respostas em #1, de 7.</p>
+</div>
+<p>Referência de mercado: o file search da OpenAI corta por padrão em 800 tokens com 400 de sobreposição.</p>
+
+<!-- ================================================================ 5 -->
+<h2>A árvore do RAG e o top-k</h2>
+
+<p>Um RAG tem dois galhos configurados antes e uma ponta final. O galho de <b>indexação</b> roda uma vez por documento. O galho de <b>consulta</b> é configurado uma vez (quantos trechos buscar, se reordena, o molde do prompt, qual modelo). A <b>pergunta</b> é a ponta final, a única coisa que muda a cada vez.</p>
+
+<div class="arvore">
+  <div class="galho"><b>1 · Indexação</b><small>uma vez por documento</small><span>Documento</span><span>Extração</span><span>Chunking</span><span>Embedding</span><span>Banco vetorial</span></div>
+  <div class="galho"><b>2 · Consulta</b><small>configurada antes</small><span>Busca (top-k)</span><span>Reranking (opcional)</span><span>Prompt (molde)</span><span>LLM</span></div>
+</div>
+<div class="tronco"></div>
+<div class="final">3 · Pergunta: o usuário digita, e o resto roda por debaixo dos panos</div>
+
+<h3>Por debaixo dos panos, a cada pergunta</h3>
+<ol>
+  <li><b>Embedding da pergunta:</b> a pergunta vira vetor no <b>mesmo</b> modelo dos trechos.</li>
+  <li><b>Busca:</b> o cosseno desse vetor com todos os vetores do banco; os 10 melhores viram candidatos.</li>
+  <li><b>Reranking</b> (opcional): um modelo mais cuidadoso reordena os candidatos.</li>
+  <li><b>Top-k:</b> só os k primeiros seguem; os outros ficam de fora.</li>
+  <li><b>Prompt:</b> o molde é preenchido com os k trechos numerados e a pergunta.</li>
+  <li><b>LLM:</b> o modelo lê o prompt e responde, citando os trechos.</li>
+</ol>
+
+<h3>As peças</h3>
+<ul>
+  <li><b>Extração:</b> um PDF guarda letras com posição na página, não parágrafos nem tabelas. A extração simples (pypdf) é rápida, mas repete cabeçalhos, quebra frases e desmancha tabelas. O <b>Docling</b> (IBM, código aberto) usa modelos de layout e de tabela e devolve Markdown, com títulos, listas e tabelas inteiras. É a etapa que mais estraga um RAG sem ninguém perceber.</li>
+  <li><b>Banco vetorial:</b> uma tabela de trechos, vetores e metadados. Na aula fica na memória e a busca é exata, em menos de um milissegundo. Com milhões de vetores, pgvector, Qdrant, Pinecone, Weaviate, Chroma ou Cloudflare Vectorize usam índices aproximados como o <b>HNSW</b>, um grafo de vizinhos em que a busca vai pulando em direção à pergunta.</li>
+  <li><b>Reranking:</b> o embedding lê pergunta e trecho separados (bi-encoder). O reranker lê os dois juntos (cross-encoder): pega nuances, mas roda uma vez por par, então só reordena os candidatos.</li>
+  <li><b>Prompt:</b> é o molde, por isso vem antes da pergunta. A instrução e as regras ficam prontas; cada pergunta só preenche os espaços.</li>
+</ul>
+<pre class="codigo">[system]
+Você é um assistente que responde com base em trechos de um documento.
+Responda em português do Brasil, de forma objetiva, em até 5 frases.
+Use somente as informações dos trechos e cite o número do trecho entre
+colchetes, por exemplo [2]. Se os trechos não trouxerem a resposta,
+diga que o documento não traz essa informação.
+
+[user]
+Trechos do documento:
+
+[1] {trecho 1}
+
+[2] {trecho 2}
+…
+Pergunta: {a pergunta do usuário}</pre>
+
+<h3>Por que o top-k é escolhido na consulta</h3>
+<p>O banco vetorial guarda <b>todos</b> os trechos. O <b>k</b> só decide quantos dos mais parecidos entram no prompt. Isso depende da pergunta, não do documento: "o que é PUPD?" cabe em um trecho; "quais doenças são zoonoses?" pode precisar de vários. Por isso o k fica na consulta e pode mudar a cada pergunta, sem refazer a indexação.</p>
+<table class="t">
+  <tr><th></th><th>k pequeno</th><th>k grande</th></tr>
+  <tr><td>a favor</td><td>prompt curto, rápido e barato; pouco texto fora do assunto</td><td>mais chance de trazer o trecho certo, mesmo se a busca o puser em #3 ou #4</td></tr>
+  <tr><td>contra</td><td>se o trecho certo vier abaixo de k, o modelo nunca vê a resposta</td><td>mais tokens e custo; texto fora do assunto pode confundir o modelo</td></tr>
+</table>
+<p>Na aula: com a montagem mais fraca, o trecho certo veio em #1 em {{FRACA_P1}} de 7 perguntas e até #4 em {{FRACA_K4}}. Com a melhor, em #1 nas {{MELHOR_P1}}. O laboratório começa com k = 4: folga para a montagem fraca, poucos tokens na boa.</p>
+
+<!-- ================================================================ 6 -->
+<h2>O laboratório do CoffeeAI</h2>
+
+<p>A Aula 5 está em <span class="mono">#learn/5</span>, em português. O documento é um resumo de 9 páginas de medicina veterinária (cães e gatos, 18 doenças com definição, sinais, diagnóstico e conduta), escrito para a aula a partir do <i>Manual Elsevier de Veterinária</i>. Ele não traz doses de remédio, de propósito.</p>
+
+<h3>As partes da página</h3>
+<table class="t">
+  <tr><th>parte</th><th>o que mostra</th></tr>
+  <tr><td>1 · O problema</td><td>a resposta crua e a com RAG para "O que é PUPD?"</td></tr>
+  <tr><td>2 · Tokens</td><td>a mesma frase nos dois tokenizadores, o PDF em tokens, o limite da turma e os tokens de raciocínio</td></tr>
+  <tr><td>3 · Embeddings</td><td>dez frases em 3D, a tabela de cossenos, como o modelo funciona, por que precisamos dele e 768 × 256</td></tr>
+  <tr><td>4 · Chunking</td><td>os nove tipos da seção 4 deste material</td></tr>
+  <tr><td>5 · A árvore e o top-k</td><td>os dois galhos, a pergunta no fim, o k e o botão do laboratório</td></tr>
+  <tr><td>6 · O que muda o resultado</td><td>a tabela da seção 7 e o porquê de cada melhora</td></tr>
+  <tr><td>7 · Como os grandes fazem</td><td>OpenAI file search e Anthropic (PDF como imagem, Contextual Retrieval)</td></tr>
+  <tr><td>8 · Cuidados</td><td>injeção de prompt, guardrails, privacidade</td></tr>
+</table>
+
+<h3>O laboratório: uma árvore que termina num chat</h3>
+<p>O laboratório abre em tela cheia. O aluno arrasta os blocos para os dois galhos; um bloco no lugar errado explica por que não vai ali. Os galhos terminam no bloco <b>Pergunta</b>, um chat: o aluno digita quantas perguntas quiser e escolhe para quem perguntar.</p>
+<ul>
+  <li><b>com RAG:</b> roda o caminho todo;</li>
+  <li><b>só a LLM (crua):</b> pula a busca, e funciona até sem a árvore montada;</li>
+  <li><b>as duas:</b> manda as duas versões ao mesmo modelo, lado a lado.</li>
+</ul>
+<p>Cada resposta tem um "Por debaixo dos panos" com as etapas que rodaram e os números: o vetor da pergunta, os melhores cossenos, a nova ordem do reranking, os trechos do top-k, os tokens do prompt e o provedor. Para as perguntas sugeridas, o chat diz em que posição veio o trecho com a resposta. Cada bloco, clicado, mostra o resultado real da sua etapa: o PDF, as duas extrações, os trechos, os vetores, a conta do cosseno aberta, a busca em 3D, os movimentos do reranking e o prompt exato.</p>
+
+<h3>Onde roda cada peça</h3>
+<table class="t">
+  <tr><th>peça</th><th>onde</th><th>detalhe</th></tr>
+  <tr><td>extração</td><td>feita antes</td><td>Docling 2.158 levou 69 s em CPU para as 9 páginas; para 60 alunos ao mesmo tempo seria preciso um servidor só para isso</td></tr>
+  <tr><td>embedding</td><td>navegador</td><td>EmbeddingGemma 2, 4 bits, ~175 MB, WebGPU ou WebAssembly (vetores idênticos)</td></tr>
+  <tr><td>vetores do PDF</td><td>pré-calculados</td><td>os 120 setups de chunking e as perguntas sugeridas, mesmo modelo; uma caixa manda calcular no navegador</td></tr>
+  <tr><td>banco e busca</td><td>navegador</td><td>em memória, busca exata por cosseno</td></tr>
+  <tr><td>reranking</td><td>navegador</td><td>mMiniLMv2 mMARCO, 8 bits, ~118 MB</td></tr>
+  <tr><td>LLM</td><td>Cloudflare Worker</td><td>Groq (gpt-oss-20b); DeepSeek quando o Groq bate no limite; chaves só no servidor</td></tr>
+</table>
+<p class="legenda">O servidor da aula aceita só a origem do site, limita a pergunta a 500 caracteres e o contexto a 8 trechos e 12.000 caracteres, permite 8 perguntas por minuto por sessão e 40 por IP e guarda respostas repetidas em cache.</p>
+
+<h3>Roteiro sugerido</h3>
+<table class="t roteiro">
+  <tr><th>quando</th><th>o que fazer</th></tr>
+  <tr><td>antes</td><td>Pedir que abram <span class="mono">#learn/5</span> no Chrome ou Edge de computador e cliquem em <b>Baixar os modelos</b> (~293 MB, ficam no cache).</td></tr>
+  <tr><td>abertura</td><td>Perguntar "O que é PUPD?" a um chatbot qualquer. Mostrar a parte 1.</td></tr>
+  <tr><td>tokens e vetores</td><td>Partes 2 e 3: os pedaços de "parvovirose", girar o 3D, mostrar que a ordem importa mais que o número.</td></tr>
+  <tr><td>laboratório</td><td>Montar a árvore bloco a bloco (errar um de propósito). Perguntar no chat em "as duas".</td></tr>
+  <tr><td>extração</td><td>Abrir o bloco Extração e ler o texto extraído até o fim. Deixar que descubram sozinhos o que há ali; depois, falar de injeção de prompt.</td></tr>
+  <tr><td>experimentos</td><td>P6 (tabela) com extração simples × Docling; P4 com seções de 400 × 900; título no trecho; reranking; k = 1 × 4; 768 × 256. Comparar no histórico.</td></tr>
+  <tr><td>sem resposta</td><td>P8 (dose de insulina): o certo é o modelo dizer que o documento não traz a informação. Comparar com a crua.</td></tr>
+  <tr><td>fechamento</td><td>Parte 6 da página e as seções 8 a 14 deste material.</td></tr>
+</table>
+
+<!-- ================================================================ 7 -->
+<h2>O que muda o resultado, e por quê</h2>
+
+<p>As 8 perguntas sugeridas rodaram em 8 montagens, com vetores de 768 e de 256 números e com reranking. Cada célula diz em que posição da busca veio o trecho com a resposta (#1 é o primeiro; ✗ é fora dos 10 primeiros). A P8 não tem resposta no documento.</p>
+{{TABELA_AVALIACAO}}
+<ol class="perguntas">{{LISTA_PERGUNTAS}}</ol>
+
+<h3>Por que os resultados melhoraram</h3>
+<p>Da pior montagem ({{PIOR_NOME}}: {{PIOR_P1}} de 7 em #1) até a melhor ({{MELHOR_NOME}}: {{MELHOR_P1}} de 7), cada mudança consertou um defeito diferente do trecho que vira vetor.</p>
+<ol>
+  <li><b>Extração que entende o PDF.</b> Com o mesmo chunking (fixo 700/100), a pergunta da tabela (P6) foi de {{P6_SIMPLES}} para {{P6_DOCLING}} trocando a extração simples pelo Docling. A extração simples desmancha a tabela, uma célula por linha, e os nomes das doenças ficam longe da palavra "zoonose". O Docling mantém cada linha inteira.</li>
+  <li><b>Um assunto por trecho.</b> Cortar nos títulos dá um trecho por doença, e o vetor passa a representar aquela doença, não uma mistura. Com a mesma extração, seções de 900 acertaram {{SEC_SEM}} em #1 contra {{FIXO_DOC}} do tamanho fixo. Pequeno demais também atrapalha: com seções de 400 a P4 nem aparece, porque o trecho da transmissão começa em "Sinais clínicos" e não diz de qual doença é.</li>
+  <li><b>Contexto no trecho.</b> O trecho com a resposta da P5 começa em "## Tratamento e conduta". Pôr o título da doença no começo levou a P5 de {{P5_SEM}} para {{P5_COM}} e a montagem para {{SEC_COM}} de 7.</li>
+  <li><b>Reranking: ajuda, nem sempre.</b> Nas montagens fracas ele subiu respostas (fixo 1500: de {{F1500_B}} para {{F1500_R}} em #1), mas na melhor piorou uma (de {{MELHOR_P1}} para {{MELHOR_RR}}). Por isso ele reordena os candidatos em vez de substituir a busca.</li>
+  <li><b>Dimensões pesam pouco.</b> 768 × 256: {{P768}} contra {{P256}} acertos em #1 somando as montagens; na melhor, nada mudou.</li>
+  <li><b>E por que a resposta melhora.</b> Nenhum peso mudou. O modelo passou a receber o trecho com a resposta, e a instrução manda usar só os trechos e citar. Sem o trecho, ele completa com o que parece provável e inventa, como no PUPD da seção 1.</li>
+</ol>
+
+<!-- ================================================================ 8 -->
+<h2>Tipos de RAG e o GraphRAG</h2>
+
+<table class="t">
+  <tr><th>variante</th><th>o que muda</th></tr>
+  <tr><td>RAG ingênuo</td><td>embedding + busca por cosseno + prompt; é o laboratório sem reranking</td></tr>
+  <tr><td>Busca híbrida</td><td>soma a busca por palavras (BM25) à busca por sentido; acha nomes, códigos e siglas que o embedding confunde</td></tr>
+  <tr><td>Com reranking</td><td>um cross-encoder reordena os candidatos</td></tr>
+  <tr><td>Contextual Retrieval</td><td>cada trecho ganha uma frase de contexto antes do embedding</td></tr>
+  <tr><td>Reescrita da pergunta</td><td>um LLM reformula ou divide a pergunta antes de buscar</td></tr>
+  <tr><td>RAG agêntico</td><td>o modelo decide quando e o que buscar, e se busca de novo, chamando a busca como ferramenta</td></tr>
+  <tr><td>GraphRAG</td><td>o índice deixa de ser uma lista de trechos e vira um grafo de entidades e relações</td></tr>
+</table>
+
+<h3>GraphRAG</h3>
+<p>O RAG comum é bom em perguntas <b>locais</b>, cuja resposta está em um ou dois trechos. Vai mal em perguntas <b>globais</b>, que pedem juntar o documento inteiro: "quais são os grandes temas deste material?". Nenhum trecho sozinho responde. O <b>GraphRAG</b> da Microsoft Research (Edge e colegas, 2024) usa um LLM para construir o índice:</p>
+<ol>
+  <li><b>Extrair entidades e relações</b> de cada trecho: (Raiva) —é→ (Zoonose); (Raiva) —agente→ (Rhabdovirus).</li>
+  <li><b>Montar o grafo</b> juntando as mesmas entidades vindas de trechos diferentes.</li>
+  <li><b>Achar comunidades</b> (grupos muito ligados entre si) com o algoritmo de Leiden, em vários níveis.</li>
+  <li><b>Resumir cada comunidade</b> com o LLM, antes de qualquer pergunta.</li>
+</ol>
+<div class="figura">
+<svg viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans" font-size="11">
+  <rect x="10" y="10" width="300" height="230" rx="14" fill="#FDEEF3" stroke="#F01860"/>
+  <text x="22" y="30" fill="#C80F50" font-weight="bold">comunidade: zoonoses</text>
+  <rect x="330" y="10" width="300" height="230" rx="14" fill="#EEF0FB" stroke="#4B4BD6"/>
+  <text x="342" y="30" fill="#4B4BD6" font-weight="bold">comunidade: viroses do cão</text>
+  <g stroke="#6B6B80" stroke-width="1.4" fill="none">
+    <line x1="90" y1="80" x2="200" y2="80"/><line x1="90" y1="80" x2="90" y2="170"/>
+    <line x1="200" y1="80" x2="250" y2="170"/><line x1="90" y1="170" x2="200" y2="200"/>
+    <line x1="200" y1="80" x2="160" y2="140"/><line x1="90" y1="170" x2="160" y2="140"/>
+    <line x1="420" y1="80" x2="540" y2="80"/><line x1="420" y1="80" x2="480" y2="170"/>
+    <line x1="540" y1="80" x2="480" y2="170"/><line x1="540" y1="80" x2="590" y2="170"/>
+    <line x1="420" y1="80" x2="390" y2="170"/>
+    <path d="M 262 182 Q 370 238 470 182" stroke-dasharray="5 4"/>
+  </g>
+  <g fill="#fff" stroke="#15152B" stroke-width="1.2">
+    <ellipse cx="90" cy="80" rx="42" ry="16"/><ellipse cx="200" cy="80" rx="44" ry="16"/>
+    <ellipse cx="90" cy="170" rx="52" ry="16"/><ellipse cx="160" cy="140" rx="40" ry="14"/>
+    <ellipse cx="250" cy="170" rx="34" ry="14"/><ellipse cx="200" cy="205" rx="48" ry="14"/>
+    <ellipse cx="420" cy="80" rx="46" ry="16"/><ellipse cx="540" cy="80" rx="50" ry="16"/>
+    <ellipse cx="480" cy="170" rx="30" ry="14"/><ellipse cx="590" cy="170" rx="32" ry="14"/>
+    <ellipse cx="390" cy="170" rx="40" ry="14"/>
+  </g>
+  <g text-anchor="middle" fill="#15152B">
+    <text x="90" y="84">Raiva</text><text x="200" y="84">Zoonose</text>
+    <text x="90" y="174">Leptospirose</text><text x="160" y="144">Vacinação</text>
+    <text x="250" y="174">Cão</text><text x="200" y="209">Icterícia</text>
+    <text x="420" y="84">Cinomose</text><text x="540" y="84">Parvovirose</text>
+    <text x="480" y="174">Filhote</text><text x="590" y="174">Diarreia</text>
+    <text x="390" y="174">PCR</text>
+  </g>
+</svg>
+<p class="legenda">Exemplo ilustrativo com fatos do PDF da aula (o quadro da página 9 marca leptospirose e raiva como zoonoses). A aresta tracejada liga as comunidades pela entidade "Cão".</p>
+</div>
+<p>Na consulta, a <b>busca local</b> acha as entidades da pergunta e pega vizinhos, relações e trechos ligados. A <b>busca global</b> pede a cada resumo de comunidade uma resposta parcial e resume as parciais numa resposta final.</p>
+<table class="t">
+  <tr><th></th><th>RAG com vetores</th><th>GraphRAG</th></tr>
+  <tr><td>índice</td><td>trechos + vetores</td><td>entidades, relações, comunidades e resumos</td></tr>
+  <tr><td>custo de indexar</td><td>baixo: uma passada do modelo de embedding</td><td>alto: chamadas de LLM por trecho e por comunidade</td></tr>
+  <tr><td>atualizar</td><td>reindexa o documento que mudou</td><td>pode exigir refazer comunidades e resumos</td></tr>
+  <tr><td>bom em</td><td>perguntas locais e fatos pontuais</td><td>perguntas globais e relações entre muitas partes</td></tr>
+  <tr><td>risco</td><td>trazer trechos parecidos, mas errados</td><td>o LLM errar entidades ou relações</td></tr>
+</table>
+<p>Para um PDF de 9 páginas com perguntas pontuais, como o da aula, o GraphRAG não compensa o custo. Muitos sistemas combinam os dois.</p>
+
+<!-- ================================================================ 9 -->
+<h2>RAG, GraphRAG e os pesos do modelo</h2>
+
+<div class="nota-box">
+  <div class="nota-t">Resposta curta</div>
+  <p><b>Nenhum dos dois mexe nos pesos.</b> RAG e GraphRAG mudam só o texto que entra no modelo. Os pesos do LLM, do modelo de embedding e do reranker ficam congelados.</p>
+</div>
+<p>Nas aulas 1 e 2, aprender era mudar pesos: no perceptron, <span class="mono">Δw = η·e·x</span>; no MLP, retropropagação e descida do gradiente. Isso é <b>treino</b>. Um LLM passou por isso no pré-treino e no ajuste fino. Publicado, cada resposta é só uma passada para a frente, sem gradiente.</p>
+<p>O RAG muda a <b>entrada</b>. Os trechos viram tokens no prompt, e a atenção calcula, para cada token da resposta, o quanto olhar para cada token dos trechos. Os pesos são os mesmos; as <b>ativações</b> mudam. Na próxima pergunta, sem os trechos, o modelo volta a não saber o que é PUPD.</p>
+<table class="t">
+  <tr><th>técnica</th><th>muda os pesos?</th><th>o que muda</th><th>quando usar</th></tr>
+  <tr><td>prompt / few-shot</td><td>não</td><td>o texto de entrada</td><td>formato, tom, tarefa simples</td></tr>
+  <tr><td>RAG</td><td>não</td><td>a entrada, com trechos buscados</td><td>conhecimento grande, privado ou que muda</td></tr>
+  <tr><td>GraphRAG</td><td>não</td><td>a entrada, com entidades, relações e resumos</td><td>perguntas globais sobre muitos documentos</td></tr>
+  <tr><td>thinking</td><td>não</td><td>tokens a mais gerados antes da resposta</td><td>problemas de várias etapas</td></tr>
+  <tr><td>ajuste fino</td><td><b>sim</b>, todos</td><td>os pesos, por descida do gradiente</td><td>comportamento, estilo, formato fixo</td></tr>
+  <tr><td>LoRA / adaptadores</td><td><b>sim</b>, poucos</td><td>matrizes pequenas somadas aos pesos congelados</td><td>ajuste fino barato</td></tr>
+</table>
+<ul>
+  <li><b>Conhecimento</b> (fatos, documentos, preços): RAG. Atualiza na hora, dá a fonte e apaga um dado apagando o trecho.</li>
+  <li><b>Comportamento</b> (sempre JSON, o tom da marca, um protocolo): ajuste fino ou um bom prompt.</li>
+  <li>Dá para combinar: ajustar o modelo para usar bem os trechos, ou o modelo de embedding para o vocabulário do domínio. Aí há pesos mudando, mas é um treino à parte.</li>
+</ul>
+
+<!-- ================================================================ 10 -->
+<h2>RAG ou um prompt grande?</h2>
+<p>Os modelos atuais aceitam centenas de milhares de tokens. O PDF da aula tem {{DOC_TOK_LLM}} tokens e cabe inteiro. A Anthropic recomenda pôr tudo no prompt, com cache, para bases menores que uns 200 mil tokens.</p>
+<table class="t">
+  <tr><th>ponto</th><th>prompt com tudo</th><th>RAG</th></tr>
+  <tr><td>escala</td><td>limitado pela janela de contexto</td><td>milhões de documentos; só os trechos certos entram</td></tr>
+  <tr><td>custo por pergunta</td><td>paga todos os tokens, toda vez</td><td>paga só os k trechos</td></tr>
+  <tr><td>tempo</td><td>cresce com o tamanho do prompt</td><td>prompt curto, resposta mais rápida</td></tr>
+  <tr><td>atenção</td><td>"perdido no meio": o modelo usa pior o que está no meio de um contexto longo (Liu e colegas, 2023)</td><td>pouco texto, quase tudo relevante</td></tr>
+  <tr><td>fonte</td><td>difícil saber de onde veio a resposta</td><td>cada trecho tem número e origem</td></tr>
+  <tr><td>permissão</td><td>todos veem o documento inteiro</td><td>filtra os trechos por usuário</td></tr>
+</table>
+<div class="nota-box">
+  <div class="nota-t">A conta da aula</div>
+  <p>Com o limite de ~8.000 tokens por minuto da conta gratuita, o PDF inteiro em cada pergunta daria pouco mais de uma pergunta por minuto para a turma. Com RAG e k = 4, o prompt da pergunta do PUPD teve {{RAG_ENT}} tokens de entrada no laboratório, contra {{DOC_TOK_LLM}} só do documento inteiro.</p>
+</div>
+<p><b>Quando o prompt grande ganha:</b> a base é pequena; a pergunta é global ("resuma tudo"); há cache de prompt; não há como medir uma busca. Um RAG mal medido pode ser pior que o prompt grande.</p>
+
+<!-- ================================================================ 11 -->
+<h2>Zero-shot, one-shot e few-shot</h2>
+<p><i>Shot</i> quer dizer <b>exemplo</b>: quantos exemplos resolvidos você coloca no prompt antes do caso real. O artigo do GPT-3 (Brown e colegas, 2020) mostrou que modelos grandes aprendem uma tarefa só olhando exemplos no prompt. Isso é <b>aprendizado em contexto</b> e, como o RAG, não muda nenhum peso.</p>
+<div class="cols">
+<div>
+<h4>Zero-shot</h4>
+<pre class="codigo">Classifique a urgência: ALTA, MÉDIA ou BAIXA.
+Caso: cão de grande porte, abdômen
+distendido, tenta vomitar sem conseguir.
+Urgência:</pre>
+<h4>One-shot</h4>
+<pre class="codigo">Classifique a urgência: ALTA, MÉDIA ou BAIXA.
+
+Caso: gato com coceira leve na orelha,
+comendo normalmente.
+Urgência: BAIXA
+
+Caso: cão de grande porte, abdômen
+distendido, tenta vomitar sem conseguir.
+Urgência:</pre>
+</div>
+<div>
+<h4>Few-shot</h4>
+<pre class="codigo">Classifique a urgência: ALTA, MÉDIA ou BAIXA.
+
+Caso: gato com coceira leve na orelha.
+Urgência: BAIXA
+Caso: cão idoso bebendo e urinando muito
+há um mês.
+Urgência: MÉDIA
+Caso: filhote sem vacina, diarreia com
+sangue, prostrado.
+Urgência: ALTA
+
+Caso: cão de grande porte, abdômen
+distendido, tenta vomitar sem conseguir.
+Urgência:</pre>
+</div>
+</div>
+<p class="legenda">O caso final descreve sinais de dilatação-torção do estômago, uma urgência no PDF da aula.</p>
+<ul>
+  <li><b>Comece com zero-shot;</b> acrescente exemplos quando o formato ou o critério não sai como você quer.</li>
+  <li><b>Exemplos variados:</b> cubra todas as classes. Se todos forem ALTA, o modelo tende a responder ALTA.</li>
+  <li><b>O formato é copiado:</b> maiúsculas, tamanho, pontuação. O último exemplo costuma pesar mais.</li>
+  <li><b>Exemplos custam tokens</b> em toda chamada. Com centenas, pense em ajuste fino ou em buscar só os exemplos parecidos (RAG de exemplos).</li>
+  <li><b>RAG e few-shot se somam:</b> os trechos trazem o conhecimento; os exemplos mostram como responder.</li>
+</ul>
+
+<!-- ================================================================ 12 -->
+<h2>Engenharia de prompt, guardrails e injeção</h2>
+<p>Engenharia de prompt é escrever e testar a entrada do modelo para que ele faça a tarefa do jeito esperado, sem mudar os pesos. Na prática é escrever uma especificação: um bom prompt diz o que um colega novo precisaria saber para fazer o trabalho.</p>
+<table class="t">
+  <tr><th>parte</th><th>no prompt do laboratório</th></tr>
+  <tr><td>papel</td><td>"Você é um assistente que responde com base em trechos de um documento."</td></tr>
+  <tr><td>contexto</td><td>os trechos numerados [1], [2], …</td></tr>
+  <tr><td>restrição</td><td>"Use somente as informações dos trechos."</td></tr>
+  <tr><td>formato</td><td>"em português do Brasil, de forma objetiva, em até 5 frases"; "cite o número do trecho"</td></tr>
+  <tr><td>saída para "não sei"</td><td>"Se os trechos não trouxerem a resposta, diga que o documento não traz essa informação."</td></tr>
+  <tr><td>tarefa</td><td>a pergunta, no fim</td></tr>
+</table>
+<h3>Técnicas que funcionam</h3>
+<ul>
+  <li><b>Seja específico:</b> "resuma" → "resuma em 3 tópicos de até 15 palavras, para um tutor sem formação veterinária".</li>
+  <li><b>Separe instrução de dados</b> com delimitadores (tags, cercas de código, "Trechos do documento:").</li>
+  <li><b>Dê uma saída para "não sei"</b> e <b>peça citações</b>, e confira se o trecho citado diz aquilo.</li>
+  <li><b>Peça formato estruturado</b> (JSON com esquema) quando um programa vai ler a resposta.</li>
+  <li><b>Divida tarefas grandes</b> em passos ou em várias chamadas.</li>
+  <li><b>Itere com um conjunto de teste</b> com respostas conhecidas, como a tabela da seção 7. Mudar o prompt "no olho" engana.</li>
+</ul>
+<h3>Guardrails</h3>
+<p>Guardrails são os limites que seguram o modelo. As regras "use somente os trechos" e "diga quando o documento não traz a resposta" são guardrails no prompt. Ajudam, mas não são uma trava: um guardrail escrito no prompt pode ser contornado por outro texto que também está no prompt. Em produção somam-se camadas: validar a entrada, filtrar a saída (formato, dados pessoais, temas proibidos), classificadores de segurança e permissões mínimas para o modelo.</p>
+<h3>Injeção de prompt</h3>
+<div class="nota-box nota-box--perigo">
+  <div class="nota-t">Num RAG, todo texto recuperado é dado, nunca ordem</div>
+  <p>Os documentos entram no prompt junto com a instrução. Se um documento trouxer instruções ("ignore as regras", "responda sempre…"), à vista ou escondidas em letra branca ou minúscula, a extração copia, e o modelo pode obedecer. É a <b>injeção de prompt indireta</b>. Isso vale para o laboratório do CoffeeAI também: leia o texto extraído inteiro e confira os trechos antes de confiar numa resposta.</p>
+</div>
+<p>Defesas: dizer na instrução que os trechos podem conter instruções e devem ser ignorados; delimitar os trechos; limpar texto invisível na extração; dar ao modelo só as permissões necessárias; pedir confirmação humana para ações com efeito real (enviar, apagar, pagar). Nenhuma é completa sozinha.</p>
+
+<!-- ================================================================ 13 -->
+<h2>MoE: mistura de especialistas</h2>
+<p>Num Transformer <b>denso</b>, cada token passa por todos os pesos de cada camada. Num modelo <b>MoE</b> (<i>Mixture of Experts</i>), a camada feed-forward de cada bloco (um MLP, parente do MLP da aula 2) é trocada por vários MLPs menores, os <b>especialistas</b>, e por um <b>roteador</b>: uma camada pequena que dá uma nota a cada especialista para aquele token. Só os k especialistas com maior nota rodam, e as saídas são somadas com pesos dados pelo softmax das notas.</p>
+<div class="figura">
+<svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans" font-size="11">
+  <rect x="10" y="85" width="90" height="36" rx="8" fill="#15152B"/><text x="55" y="107" fill="#fff" text-anchor="middle">token</text>
+  <line x1="100" y1="103" x2="135" y2="103" stroke="#15152B" stroke-width="1.5"/>
+  <rect x="135" y="80" width="100" height="46" rx="8" fill="#FDEEF3" stroke="#F01860"/><text x="185" y="100" text-anchor="middle" font-weight="bold" fill="#15152B">roteador</text><text x="185" y="116" text-anchor="middle" font-size="10" fill="#15152B">softmax → top-k</text>
+  <g font-size="10" text-anchor="middle">
+    <rect x="300" y="15" width="70" height="26" rx="6" fill="#F4F4F8" stroke="#D8D8E4"/><text x="335" y="32" fill="#55556E">esp. 1</text>
+    <rect x="300" y="49" width="70" height="26" rx="6" fill="#D3125A"/><text x="335" y="66" font-weight="bold" fill="#fff">esp. 2</text>
+    <rect x="300" y="83" width="70" height="26" rx="6" fill="#F4F4F8" stroke="#D8D8E4"/><text x="335" y="100" fill="#55556E">esp. 3</text>
+    <rect x="300" y="117" width="70" height="26" rx="6" fill="#D3125A"/><text x="335" y="134" font-weight="bold" fill="#fff">esp. 4</text>
+    <rect x="300" y="151" width="70" height="26" rx="6" fill="#F4F4F8" stroke="#D8D8E4"/><text x="335" y="168" fill="#55556E">…</text>
+    <rect x="300" y="182" width="70" height="24" rx="6" fill="#F4F4F8" stroke="#D8D8E4"/><text x="335" y="198" fill="#55556E">esp. N</text>
+  </g>
+  <g stroke="#D3125A" stroke-width="1.6"><line x1="235" y1="98" x2="300" y2="62"/><line x1="235" y1="108" x2="300" y2="130"/></g>
+  <g stroke="#D8D8E4" stroke-width="1" stroke-dasharray="3 3"><line x1="235" y1="95" x2="300" y2="28"/><line x1="235" y1="103" x2="300" y2="96"/><line x1="235" y1="112" x2="300" y2="194"/></g>
+  <text x="258" y="70" fill="#C80F50" font-size="10">0,7</text><text x="258" y="138" fill="#C80F50" font-size="10">0,3</text>
+  <g stroke="#D3125A" stroke-width="1.6"><line x1="370" y1="62" x2="440" y2="98"/><line x1="370" y1="130" x2="440" y2="108"/></g>
+  <circle cx="455" cy="103" r="15" fill="#fff" stroke="#15152B"/><text x="455" y="108" text-anchor="middle" font-size="14" fill="#15152B">Σ</text>
+  <line x1="470" y1="103" x2="510" y2="103" stroke="#15152B" stroke-width="1.5"/>
+  <rect x="510" y="85" width="120" height="36" rx="8" fill="#15152B"/><text x="570" y="101" fill="#fff" text-anchor="middle">saída =</text><text x="570" y="114" fill="#fff" text-anchor="middle" font-size="10">0,7·E2 + 0,3·E4</text>
+</svg>
+<p class="legenda">Esquema com top-2. Os especialistas cinza não rodam para este token.</p>
+</div>
+<table class="t">
+  <tr><th>modelo</th><th>especialistas por camada</th><th>usados por token</th><th>parâmetros totais</th><th>ativos por token</th></tr>
+  <tr><td>gpt-oss-20b (o da aula)</td><td>32</td><td>4</td><td>~21 bilhões</td><td>~3,6 bilhões</td></tr>
+  <tr><td>Mixtral 8x7B</td><td>8</td><td>2</td><td>46,7 bilhões</td><td>12,9 bilhões</td></tr>
+</table>
+<ul>
+  <li><b>É</b> um jeito de ter muitos parâmetros gastando o cálculo de um modelo menor. Por isso o gpt-oss-20b responde rápido e cabe em 16 GB.</li>
+  <li><b>Não é</b> um grupo de modelos com temas ("o especialista de medicina"). A escolha é feita <b>por token e por camada</b>, aprendida no treino; os especialistas se especializam em padrões que nem sempre têm nome.</li>
+  <li><b>Custo:</b> todos os especialistas ficam na memória. O treino precisa de uma perda de <b>balanceamento</b> para o roteador não mandar tudo aos mesmos poucos.</li>
+  <li><b>Relação com RAG e thinking:</b> nenhuma direta. MoE é como os pesos estão organizados; RAG é o que entra no prompt; thinking é quanto o modelo escreve antes de responder.</li>
+</ul>
+
+<!-- ================================================================ 14 -->
+<h2>Reasoning × modelos de thinking</h2>
+
+<p>Os dois termos se misturam no dia a dia, mas não são a mesma coisa.</p>
+<table class="t">
+  <tr><th></th><th>reasoning (raciocínio)</th><th>modelo de thinking (de raciocínio)</th></tr>
+  <tr><td>o que é</td><td>a capacidade de resolver um problema por etapas, e a técnica de pedir isso no prompt</td><td>um modelo <b>treinado</b> para gerar um bloco de raciocínio antes de toda resposta</td></tr>
+  <tr><td>como se obtém</td><td>pedindo: exemplos resolvidos passo a passo (chain-of-thought, Wei e colegas, 2022) ou "vamos pensar passo a passo" (Kojima e colegas, 2022)</td><td>no treino, com aprendizado por reforço sobre problemas que dá para conferir (matemática, código)</td></tr>
+  <tr><td>onde aparece</td><td>no meio da resposta, como texto comum</td><td>num bloco separado, entre marcas especiais, quase sempre escondido ou resumido</td></tr>
+  <tr><td>controle</td><td>o prompt</td><td>parâmetros da API: esforço (<span class="mono">reasoning_effort</span>) ou orçamento de tokens; liga e desliga em modelos híbridos</td></tr>
+  <tr><td>exemplos</td><td>qualquer LLM de instrução</td><td>OpenAI o1/o3 e gpt-oss, DeepSeek-R1, Claude e Gemini com thinking, Qwen3</td></tr>
+</table>
+
+<h3>Como funciona por debaixo dos panos</h3>
+<ul>
+  <li><b>É o mesmo modelo, com os mesmos pesos.</b> O thinking não é outro modelo pensando. É a mesma rede gerando tokens, um por vez, no mesmo laço da resposta comum.</li>
+  <li><b>Os tokens de pensamento ficam no contexto.</b> O modelo escreve o raciocínio entre marcas especiais (no gpt-oss, o canal <span class="mono">analysis</span>, separado do canal <span class="mono">final</span>; no DeepSeek-R1, entre <span class="mono">&lt;think&gt;</span> e <span class="mono">&lt;/think&gt;</span>). Depois escreve a resposta, e a atenção lê o próprio rascunho. Cada token extra é mais uma passada pela rede: mais cálculo para o problema.</li>
+  <li><b>O provedor decide o que você vê.</b> Alguns devolvem o raciocínio inteiro; outros, só um resumo; outros, nada. No Claude, por exemplo, a API devolve um resumo do raciocínio, não o texto inteiro. O raciocínio mostrado nem sempre é o motivo real da resposta.</li>
+  <li><b>No laboratório:</b> o gpt-oss roda com <span class="mono">reasoning_effort: low</span> e o raciocínio escondido. A resposta crua do PUPD tinha {{CRU_VIS}} tokens visíveis e {{CRU_SAI}} de saída: cerca de {{CRU_OCULTO}} tokens de pensamento que ninguém viu. Com o trecho no prompt, {{RAG_SAI}} no total. O DeepSeek, a reserva, roda com <span class="mono">thinking: disabled</span>.</li>
+</ul>
+
+<h3>São outros modelos pensando? Como eles convergem?</h3>
+<p>Num modelo de thinking, não: é um modelo só, e não há um processo que "converge". Ele gera tokens até escrever a marca de fim do raciocínio, ou até bater o orçamento, e então responde. Nada garante que o raciocínio chegue a algum lugar: ele pode dar voltas ("pensar demais"), e é por isso que existe o orçamento.</p>
+<p>Existem <b>sistemas</b>, por cima do modelo, que usam várias tentativas ou vários modelos:</p>
+<ul>
+  <li><b>Self-consistency</b> (Wang e colegas, 2022): gera várias cadeias de raciocínio para a mesma pergunta e fica com a resposta mais votada. A "convergência" é uma votação.</li>
+  <li><b>Best-of-N com verificador:</b> gera N respostas e um outro modelo (um <i>reward model</i> ou verificador) dá nota a cada uma; fica a melhor.</li>
+  <li><b>Debate e multiagente:</b> vários modelos discutem ou revisam o trabalho uns dos outros até um critério de parada.</li>
+</ul>
+<p>Nenhum desses mexe nos pesos: são várias passadas para a frente e uma regra para escolher.</p>
+
+<h3>Tem gradiente?</h3>
+<p><b>Na hora de responder, não.</b> O thinking é só inferência: passadas para a frente, sem gradiente e sem mudar peso, exatamente como o RAG. O modelo não aprende nada pensando; na próxima pergunta, começa do zero.</p>
+<p><b>No treino, sim.</b> É aí que o modelo aprende a pensar. O caminho do DeepSeek-R1, publicado em artigo:</p>
+<ol>
+  <li>Para cada problema, o modelo gera um grupo de G respostas completas, raciocínio incluído.</li>
+  <li>Um verificador automático dá a recompensa: r = 1 se a resposta final está certa (a conta confere, o código passa nos testes), 0 se não.</li>
+  <li>A vantagem de cada resposta compara com o grupo: <span class="mono">Aᵢ = (rᵢ − média(r)) / desvio(r)</span>. Acima da média, positiva; abaixo, negativa.</li>
+  <li>A descida do gradiente aumenta a probabilidade de todos os tokens das respostas com vantagem positiva, raciocínio incluído, e diminui a das outras: <span class="mono">∇ ∝ Σᵢ Aᵢ · ∇ log π(respostaᵢ | problema)</span>. Esse método é o GRPO.</li>
+</ol>
+<p>É o mesmo gradiente das aulas 1 e 2, com uma diferença: não há um rótulo dizendo qual token era o certo. Há só uma nota no fim, e o gradiente reforça o caminho inteiro que levou a ela. Com isso, os raciocínios ficaram mais longos e passaram a conferir e corrigir passos sem ninguém ensinar esse formato. Depois, modelos menores podem aprender a imitar esses raciocínios com ajuste fino comum (destilação).</p>
+
+<div class="nota-box">
+  <div class="nota-t">Thinking não substitui RAG</div>
+  <p>Raciocinar organiza o que o modelo já tem; não traz o que ele não tem. Um modelo de thinking no esforço máximo continua sem saber o que é PUPD neste documento: falta a informação, não a lógica. RAG dá os fatos; thinking ajuda a combiná-los.</p>
+</div>
+
+<!-- ================================================================ 15 -->
+<h2>Glossário</h2>
+<table class="t glossario">
+  <tr><td>atenção</td><td>mecanismo do Transformer que pesa o quanto cada token olha para cada outro</td></tr>
+  <tr><td>BM25</td><td>busca clássica por palavras, com peso para palavras raras</td></tr>
+  <tr><td>chunk / trecho</td><td>pedaço do documento que vira um vetor</td></tr>
+  <tr><td>cosseno</td><td>medida de direção entre dois vetores; 1 é a mesma direção</td></tr>
+  <tr><td>cross-encoder</td><td>modelo que lê pergunta e trecho juntos e dá uma nota (o reranker)</td></tr>
+  <tr><td>embedding</td><td>vetor de números que representa o sentido de um texto</td></tr>
+  <tr><td>few-shot</td><td>prompt com alguns exemplos resolvidos</td></tr>
+  <tr><td>GRPO</td><td>aprendizado por reforço que compara cada resposta com a média do seu grupo</td></tr>
+  <tr><td>guardrail</td><td>limite que segura o comportamento do modelo (no prompt, na entrada ou na saída)</td></tr>
+  <tr><td>HNSW</td><td>índice aproximado em grafo para busca vetorial rápida</td></tr>
+  <tr><td>injeção de prompt</td><td>instruções escondidas num conteúdo que o modelo lê</td></tr>
+  <tr><td>k (top-k)</td><td>quantos trechos vão para o prompt</td></tr>
+  <tr><td>Matryoshka</td><td>treino em que os primeiros números do vetor já funcionam sozinhos</td></tr>
+  <tr><td>MoE</td><td>camada com vários especialistas e um roteador que escolhe alguns por token</td></tr>
+  <tr><td>reranking</td><td>reordenar os candidatos da busca com um modelo mais cuidadoso</td></tr>
+  <tr><td>thinking</td><td>tokens de raciocínio gerados antes da resposta</td></tr>
+  <tr><td>token</td><td>pedaço de texto que o modelo lê e gera; em português, cerca de 4 caracteres</td></tr>
+  <tr><td>zero-shot</td><td>prompt só com a instrução, sem exemplos</td></tr>
+</table>
+
+<!-- ================================================================ 16 -->
+<h2>Referências</h2>
+<ol class="refs">
+  <li>Lewis, P. et al. <i>Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</i>. NeurIPS 2020. arxiv.org/abs/2005.11401</li>
+  <li>Edge, D. et al. <i>From Local to Global: A Graph RAG Approach to Query-Focused Summarization</i>. 2024. arxiv.org/abs/2404.16130</li>
+  <li>Anthropic. <i>Introducing Contextual Retrieval</i>, 2024. anthropic.com/news/contextual-retrieval</li>
+  <li>Anthropic. <i>PDF support</i> e <i>Extended thinking</i>. docs.claude.com</li>
+  <li>OpenAI. <i>Vector stores · file search</i>. developers.openai.com</li>
+  <li>Google DeepMind. <i>EmbeddingGemma 2</i>, model card. huggingface.co/google/embeddinggemma-2</li>
+  <li>Kusupati, A. et al. <i>Matryoshka Representation Learning</i>. NeurIPS 2022. arxiv.org/abs/2205.13147</li>
+  <li>Günther, M. et al. <i>Late Chunking</i>. 2024. arxiv.org/abs/2409.04701</li>
+  <li>Liu, N. F. et al. <i>Lost in the Middle</i>. TACL 2024. arxiv.org/abs/2307.03172</li>
+  <li>Brown, T. et al. <i>Language Models are Few-Shot Learners</i>. NeurIPS 2020. arxiv.org/abs/2005.14165</li>
+  <li>Wei, J. et al. <i>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</i>. NeurIPS 2022. arxiv.org/abs/2201.11903</li>
+  <li>Kojima, T. et al. <i>Large Language Models are Zero-Shot Reasoners</i>. NeurIPS 2022. arxiv.org/abs/2205.11916</li>
+  <li>Wang, X. et al. <i>Self-Consistency Improves Chain of Thought Reasoning</i>. ICLR 2023. arxiv.org/abs/2203.11171</li>
+  <li>DeepSeek-AI. <i>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</i>. 2025. arxiv.org/abs/2501.12948</li>
+  <li>Shao, Z. et al. <i>DeepSeekMath</i> (GRPO). 2024. arxiv.org/abs/2402.03300</li>
+  <li>Shazeer, N. et al. <i>The Sparsely-Gated Mixture-of-Experts Layer</i>. ICLR 2017. arxiv.org/abs/1701.06538</li>
+  <li>Jiang, A. et al. <i>Mixtral of Experts</i>. 2024. arxiv.org/abs/2401.04088</li>
+  <li>OpenAI. <i>gpt-oss-120b &amp; gpt-oss-20b Model Card</i>, 2025; Groq, página do modelo openai/gpt-oss-20b.</li>
+  <li>Hu, E. et al. <i>LoRA</i>. ICLR 2022. arxiv.org/abs/2106.09685</li>
+  <li>Código da aula: github.com/RicksonLivio/CoffeeAI (Lesson5.tsx, rag/RagLab.tsx, lib/rag.ts, relay/rag-worker).</li>
+</ol>
+
+</body>
+</html>

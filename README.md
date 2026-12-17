@@ -207,21 +207,32 @@ mostly reads the card colour. 16 questions, 10 XP each. `src/lib/game3.ts` build
 Lesson 5 (`src/components/learn/Lesson5.tsx`, loaded only when opened) teaches retrieval-augmented
 generation with a 9-page veterinary summary (`public/rag/resumo-veterinaria.pdf`, dogs and cats, 18 diseases):
 
-1. **The problem:** the same model with and without the document (real answers to "Quem é o Harvey?").
-2. **How a text becomes a vector:** ten cat/dog/other sentences embedded with EmbeddingGemma 2, a 3D PCA
-   chart you can rotate, and the cosine table (`src/content/ragDemo.json`, `npm run rag:demo3d`).
-3. **The pipeline and the lab:** a full-screen, n8n-style canvas (`src/components/learn/rag/RagLab.tsx`).
-   The student drags blocks into two lanes (indexing: document, extraction, chunking, embedding, vector
-   store; query: question, embedding, search, optional reranking, prompt, LLM). A block in the wrong place
-   explains why; each placed block explains what it does, why it sits there, and shows its real output:
-   the PDF preview, plain vs Docling extraction (with the invisible white 3-pt Harvey paragraph, an
-   indirect prompt injection), the chunks, the vectors, the written-out cosine, a 3D view of the chunks
-   and the question, the reranker's moves, the exact prompt, and the raw × RAG answers of the same model
-   side by side, with a history of runs. Users may also upload a `.md`/`.txt` (PDF only as the template).
-4. **What changes the result:** where the answer lands for 9 preset questions in 8 setups, with and without
-   reranking (`src/content/ragAvaliacao.json`, `npm run rag:avaliar`).
-5. **How the big ones do it** (OpenAI file search, Anthropic Contextual Retrieval, PDFs as images in Claude)
-   and **6. Cautions** (hidden text, privacy, measuring retrieval).
+1. **The problem:** the same model with and without the document (real answers to "O que é PUPD?": raw, it
+   invents a different meaning each time; with the glossary excerpt it answers "poliúria e polidipsia").
+2. **Tokens:** the same sentence split by the gpt-oss and the EmbeddingGemma 2 tokenizers, the document in
+   tokens (5,667 / 5,821), the class's tokens-per-minute budget and the hidden reasoning tokens
+   (`src/content/ragTokens.json`).
+3. **Embeddings:** ten cat/dog/other sentences in a 3D PCA chart you can rotate, the cosine table
+   (`src/content/ragDemo.json`, `npm run rag:demo3d`), how the model works inside, why RAG needs it, and
+   whether more dimensions help (768 vs 256 in the evaluation).
+4. **Chunking:** fixed size, sentences, sections and the simple contextual version in the lab; semantic,
+   recursive, parent-child, late chunking and propositions explained.
+5. **The RAG tree, top-k and the lab:** a full-screen canvas (`src/components/learn/rag/RagLab.tsx`) laid
+   out as a tree. Two branches are set up first: indexing (document, extraction, chunking, embedding,
+   vector store) and the query setup (search with top-k, optional reranking, prompt template, LLM). They
+   meet at the last block, the question: a chat where the student asks as many questions as they like, with
+   RAG, to the raw LLM or both side by side. Each answer lists the steps that ran under the hood (question
+   embedding, search, reranking, top-k, prompt, LLM) with their numbers. A block in the wrong place explains
+   why; each placed block explains what it does, why it sits there, and shows its real output: the PDF
+   preview, plain vs Docling extraction, the chunks, the vectors, the written-out cosine, a 3D view of the
+   chunks and the question, the reranker's moves and the exact prompt. Users may also upload a `.md`/`.txt`
+   (PDF only as the template).
+6. **What changes the result, and why:** where the answer lands for 8 suggested questions in 8 setups, with
+   768 and 256 dimensions and with reranking (`src/content/ragAvaliacao.json`, `npm run rag:avaliar`), and
+   what each change fixed.
+7. **How the big ones do it** (OpenAI file search, Anthropic Contextual Retrieval, PDFs as images in Claude)
+   and **8. Cautions** (guardrails and prompt injection, which apply to this lab too; privacy; measuring
+   retrieval). The example PDF has a hidden paragraph on purpose; the page does not say what it is.
 
 Where each part runs:
 

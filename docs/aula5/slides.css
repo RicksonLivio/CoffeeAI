@@ -1,0 +1,86 @@
+/* Aula 5 · RAG · slides 16:9, tema escuro da Nuvidio (design_guidelines/tokens.json), para projetar. */
+@page { size: 338.67mm 190.5mm; margin: 0; }
+html { font-family: "DejaVu Sans", sans-serif; color: #F5F5FA; font-size: 18pt; line-height: 1.38; }
+body { margin: 0; }
+.slide { width: 338.67mm; height: 190.5mm; box-sizing: border-box; padding: 14mm 18mm 12mm; background: linear-gradient(160deg, #0A0A1A 0%, #0D0D22 100%); page-break-after: always; position: relative; overflow: hidden; }
+.slide:last-child { page-break-after: auto; }
+.slide::after { content: "Aula 5 · RAG"; position: absolute; right: 18mm; bottom: 6mm; font-size: 9pt; color: #7A7A92; }
+h2 { font-size: 30pt; font-weight: 800; margin: 0 0 7mm; padding-left: 5mm; border-left: 6px solid #F01860; line-height: 1.15; }
+h3 { font-size: 18pt; color: #F01860; margin: 0 0 3mm; }
+p { margin: 0 0 3.5mm; }
+b { color: #FFFFFF; }
+.mono { font-family: "DejaVu Sans Mono"; font-size: 14pt; color: #F01860; }
+.sec { color: #B8B8CC; font-size: 14pt; }
+.ruim { color: #FF4D6D; }
+.destaque { font-size: 18pt; color: #FFFFFF; background: #15152B; border-left: 4px solid #F01860; border-radius: 8px; padding: 4mm 6mm; }
+.cols { display: flex; gap: 10mm; }
+.cols > * { flex: 1; min-width: 0; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm 6mm; margin-bottom: 5mm; }
+.cols3 > * { min-width: 0; }
+.card { background: #15152B; border: 1px solid #2A2A44; border-radius: 14px; padding: 5mm 6mm 3mm; }
+.card--acento { border-color: #F01860; }
+.card--perigo { border-color: #FF4D6D; }
+.card-t { font-weight: bold; color: #F01860; margin-bottom: 2.5mm; }
+.card--perigo .card-t { color: #FF4D6D; }
+.card p { font-size: 15.5pt; }
+.cita { font-style: italic; color: #F5F5FA; font-size: 14.5pt; }
+.cita.grande { font-size: 18pt; }
+.formula { font-family: "DejaVu Sans Mono"; font-size: 17pt; text-align: center; background: #15152B; border: 1px solid #2A2A44; border-radius: 8px; padding: 4mm; margin: 2mm 0 7mm; }
+.formula.pequena { font-size: 15pt; padding: 3mm; margin: 2mm 0 3mm; }
+.lista { padding-left: 7mm; margin: 0 0 3mm; }
+.lista li { margin-bottom: 2mm; }
+.baixo { margin-top: 5mm; }
+.num { background: #15152B; border: 1px solid #2A2A44; border-radius: 14px; padding: 4mm 5mm; }
+.num b { display: block; font-size: 28pt; color: #F01860; line-height: 1.1; }
+.num span { font-size: 13pt; color: #B8B8CC; }
+
+/* tokens */
+.fichas { margin: 0 0 4mm; line-height: 2.1; }
+.ficha { font-family: "DejaVu Sans Mono"; font-size: 15pt; border: 1px solid; border-radius: 4px; padding: 0.5mm 1.5mm; margin-right: 1.2mm; white-space: pre; }
+.ficha--0 { color: #F01860; border-color: #F01860; background: rgba(240, 24, 96, .12); }
+.ficha--1 { color: #4BC0FF; border-color: #4BC0FF; background: rgba(75, 192, 255, .1); }
+.ficha--2 { color: #2EE6A8; border-color: #2EE6A8; background: rgba(46, 230, 168, .1); }
+.ficha--3 { color: #7A7AFF; border-color: #7A7AFF; background: rgba(122, 122, 255, .12); }
+
+/* árvore */
+.arvore { display: flex; gap: 14mm; margin: 0 20mm; }
+.galho { flex: 1; background: #15152B; border: 1px solid #2A2A44; border-radius: 14px; padding: 4mm 6mm; text-align: center; }
+.galho b { display: block; color: #F01860; font-size: 19pt; }
+.galho small { display: block; color: #B8B8CC; font-size: 11pt; margin-bottom: 2mm; }
+.galho span { display: block; border: 1px solid #7A7A92; border-radius: 20px; padding: 1.4mm 0; margin-top: 2.4mm; font-size: 16pt; }
+.tronco { height: 8mm; margin: 0 calc(20mm + 25%); border: 2px solid #F01860; border-top: 0; position: relative; }
+.tronco::after { content: ""; position: absolute; left: 50%; top: 100%; height: 6mm; border-left: 2px solid #F01860; }
+.final { margin: 6mm auto 0; width: 70%; text-align: center; background: #D3125A; color: #FFFFFF; font-weight: bold; border-radius: 8px; padding: 3mm; font-size: 18pt; }
+
+/* passos */
+.passos { list-style: none; counter-reset: p; padding: 0; margin: 0 0 4mm; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.passos li { counter-increment: p; background: #15152B; border: 1px solid #2A2A44; border-radius: 14px; padding: 4mm 5mm 4mm 15mm; position: relative; min-height: 22mm; box-sizing: border-box; }
+.passos li::before { content: counter(p); position: absolute; left: 4mm; top: 4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #D3125A; color: #fff; font-weight: bold; text-align: center; line-height: 8mm; font-size: 12pt; }
+.passos li b { display: block; color: #F01860; }
+.passos li span { font-size: 14.5pt; color: #F5F5FA; }
+.passos--curtos { grid-template-columns: 1fr; gap: 3mm; }
+.passos--curtos li { flex: none; min-height: 0; padding-top: 3mm; padding-bottom: 3mm; }
+
+/* tabelas */
+table.t { width: 100%; border-collapse: collapse; font-size: 14.5pt; margin-bottom: 4mm; }
+table.t th { background: #D3125A; color: #FFFFFF; text-align: left; padding: 1.8mm 3mm; }
+table.t td { padding: 1.6mm 3mm; border-bottom: 1px solid #2A2A44; vertical-align: top; }
+table.t tr:nth-child(odd) td { background: #15152B; }
+table.t td:first-child { font-weight: bold; }
+table.cos td:first-child { font-weight: normal; }
+table.cos td.num { font-family: "DejaVu Sans Mono"; text-align: right; }
+table.t td.ok { color: #2EE6A8; font-weight: bold; }
+table.t td.bad { color: #FF4D6D; }
+
+pre.codigo { font-family: "DejaVu Sans Mono"; font-size: 13pt; line-height: 1.4; background: #15152B; border-left: 4px solid #F01860; border-radius: 8px; padding: 4mm 5mm; white-space: pre-wrap; margin: 0; color: #F5F5FA; }
+
+/* capa */
+.capa { padding: 18mm 24mm; }
+.capa::after { content: none; }
+.capa .logo { height: 14mm; margin-bottom: 14mm; }
+.capa .kicker { color: #F01860; font-family: "DejaVu Sans Mono"; letter-spacing: 2pt; font-size: 12pt; margin-bottom: 3mm; }
+.capa h1 { font-size: 84pt; margin: 0; line-height: 1; border-left: 8px solid #F01860; padding-left: 6mm; }
+.capa-titulo { font-size: 24pt; margin: 3mm 0 8mm 0; padding-left: 8mm; }
+.capa-sub { color: #B8B8CC; font-size: 18pt; max-width: 230mm; }
+.capa-autor { position: absolute; left: 24mm; bottom: 14mm; color: #B8B8CC; font-size: 14pt; margin: 0; }
+.fim .fim-t { font-size: 40pt; margin: 6mm 0 8mm; }

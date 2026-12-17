@@ -1,0 +1,19 @@
+{
+  "fonte": "Medido em 17/12/2026. LLM: tokenizador o200k_harmony do gpt-oss (tiktoken). Embedding: tokenizador do EmbeddingGemma 2 (transformers.js, revisão daa72c5). Resposta crua × RAG: relay da aula, Groq gpt-oss-20b, reasoning_effort low.",
+  "frase": "A parvovirose causa diarreia com sangue em filhotes.",
+  "llm": { "nome": "gpt-oss-20b", "tokens": ["A", " par", "v", "ov", "iro", "se", " causa", " di", "arre", "ia", " com", " sangue", " em", " fil", "h", "otes", "."] },
+  "embedding": { "nome": "EmbeddingGemma 2", "tokens": ["A", " parv", "ov", "iro", "se", " causa", " di", "arre", "ia", " com", " sangue", " em", " fil", "h", "otes", "."] },
+  "perguntaEmb": ["<bos>", "task", ":", " search", " result", " |", " query", ":", " O", " que", " é", " P", "UPD", "?", "<eos>"],
+  "documento": { "caracteres": 21965, "tokensLlm": 5667, "tokensEmbedding": 5821 },
+  "exemplo": {
+    "pergunta": "O que é PUPD?",
+    "cru": [
+      "PUPD significa \"Plano Único de Prevenção e Controle de Doenças\". É um documento elaborado pelos órgãos de saúde para orientar ações de prevenção, vigilância e controle de enfermidades…",
+      "PUPD significa \"Programa de Unidades de Pronto Atendimento de Urgência e Emergência\". É uma iniciativa do Ministério da Saúde…"
+    ],
+    "trecho": "## Glossário · PUPD. poliúria e polidipsia: urinar e beber muito.",
+    "rag": "PUPD significa poliúria e polidipsia, ou seja, urinar e beber muito. [1]",
+    "tokensCru": { "entrada": 105, "saida": 683, "visiveis": 113 },
+    "tokensRag": { "entrada": 419, "saida": 55, "visiveis": 25 }
+  }
+}

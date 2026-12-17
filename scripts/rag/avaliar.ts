@@ -29,7 +29,7 @@ for (const [d,e,t,o,ctx] of cfgs){
     const {logits}=await rm(x); const rr=reordenar(top,logits.tolist().map((l:number[])=>l[0]));
     const pr=posicaoDaResposta(rr.map(x=>x.id),cs,p.marca); rrow.push(p.marca?(pr??'-')+'':'n/a');
   }
-  linhas.push({extracao:d,estrategia:e,tamanho:t,sobreposicao:o,contexto:ctx==='ctx',trechos:cs.length,busca:row,rerank:rrow});
+  linhas.push({extracao:d,estrategia:e,tamanho:t,sobreposicao:o,contexto:ctx==='ctx',trechos:cs.length,busca:row,d256:r256,rerank:rrow});
   console.log(`${d.padEnd(8)} ${e.padEnd(7)} ${String(t).padStart(4)}/${String(o).padEnd(3)} ${ctx??'   '} n=${String(cs.length).padStart(3)} ${String(ms).padStart(6)}ms | busca ${row.join(' ')} | 256d ${r256.join(' ')} | rerank ${rrow.join(' ')}`);
 }
 writeFileSync('src/content/ragAvaliacao.json', JSON.stringify({modelo:id, reranker:'SugoLabs/mmarco-mMiniLMv2-L12-H384-v1', perguntas:PERGUNTAS.map(p=>p.texto), linhas}, null, 1));
