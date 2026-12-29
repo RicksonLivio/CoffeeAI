@@ -1,4 +1,4 @@
-// Lesson 5: vectors of the preset questions (query prefix), so they work even where the browser
+// Lesson 4: vectors of the preset questions (query prefix), so they work even where the browser
 // cannot run the embedding model. Run from the repo root: npm run rag:perguntas
 import { writeFileSync } from 'node:fs';
 import { AutoConfig, AutoModel, AutoTokenizer } from '@huggingface/transformers';

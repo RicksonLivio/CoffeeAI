@@ -1,4 +1,4 @@
-// Validation for the RAG lesson relay (Aula 5). Pure ES module, no dependencies,
+// Validation for the RAG lesson relay (Aula 4). Pure ES module, no dependencies,
 // shared by the Worker (relay/rag-worker/worker.js) and the tests.
 
 export const LIMITS = {

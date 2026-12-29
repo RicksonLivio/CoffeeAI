@@ -132,7 +132,7 @@ test('Groq 429: the same request is answered by DeepSeek (both calls), with thin
   assert.equal(d.rag.texto, 'deepseek-rag');
   const ds = calls.filter((c) => c.url.includes('deepseek.com'));
   assert.equal(ds.length, 2);
-  assert.ok(ds.every((c) => c.body.thinking.type === 'disabled' && c.body.user_id === 'aula5-sessao_teste_123'));
+  assert.ok(ds.every((c) => c.body.thinking.type === 'disabled' && c.body.user_id === 'aula4-sessao_teste_123'));
 });
 
 test('after a Groq 429, the next request goes straight to DeepSeek', async () => {

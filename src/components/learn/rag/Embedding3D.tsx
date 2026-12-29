@@ -1,5 +1,5 @@
 /**
- * Lesson 5: a small 3D scatter plot in SVG (no 3D library). Drag to rotate; it turns slowly on its
+ * Lesson 4: a small 3D scatter plot in SVG (no 3D library). Drag to rotate; it turns slowly on its
  * own until touched (not with prefers-reduced-motion). Points are depth-sorted and fade with depth.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';

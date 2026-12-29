@@ -12,7 +12,7 @@ reference screen in [`docs/design/megaman_theme.png`](docs/design/megaman_theme.
 | Tab | What it has |
 |---|---|
 | **01 Portfolio** | hero with photo, story as a quest log, work history timeline, skill gauges, certificates, academic experience (the Neural Fourier Head master's research and the ICEIS 2025 paper, with download and links), education (with View / Download buttons for the Statistics diploma, `public/Diploma_Estatistica_Rickson_Gaspar.pdf`) and contact |
-| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1`, `#learn/2`, `#learn/3`, `#learn/5` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture. Lesson 5: RAG, a no-code lab that builds a retrieval pipeline over a veterinary PDF and compares the raw and the RAG answer of the same model (in Brazilian Portuguese) |
+| **02 Learn with me** | collapsible lessons (closed until you open them; `#learn/1` to `#learn/5` open them from a link). Lesson 1: the perceptron. Lesson 2: the MLP, ending with a notebook on gradient descent, backpropagation and the optimization landscape. Lesson 3: the CNN, ending with a Pokédex that reads the type from a card picture. Lesson 4: RAG, a no-code lab that builds a retrieval pipeline over a veterinary PDF and compares the raw and the RAG answer of the same model (in Brazilian Portuguese). Lesson 5: a workshop that builds Ultron, a local offline voice assistant (fine-tuned 4B model, tools, RAG, GraphRAG, speech in and out), with the numbers of a real run (in Brazilian Portuguese) |
 | **03 Resume** | the PDF in the page, with download |
 
 The resume (`public/Resume_updated_2026.pdf`) can also be downloaded from the top bar on every tab.
@@ -202,9 +202,9 @@ gradient −2.25 and the update 2 → 2.225) and finds the cause: a colour-only 
 mostly reads the card colour. 16 questions, 10 XP each. `src/lib/game3.ts` builds the encounters and
 `tests/game3.test.ts` checks them against the model and the cards.
 
-### Lesson 5: RAG (in Brazilian Portuguese)
+### Lesson 4: RAG (in Brazilian Portuguese)
 
-Lesson 5 (`src/components/learn/Lesson5.tsx`, loaded only when opened) teaches retrieval-augmented
+Lesson 4 (`src/components/learn/Lesson4.tsx`, loaded only when opened; it was numbered 5 until the NFH lesson was removed, and its support material is in `docs/aula4/`) teaches retrieval-augmented
 generation with a 9-page veterinary summary (`public/rag/resumo-veterinaria.pdf`, dogs and cats, 18 diseases):
 
 1. **The problem:** the same model with and without the document (real answers to "O que é PUPD?": raw, it
@@ -256,6 +256,29 @@ Where each part runs:
 - **Vector store and search:** in memory, exact cosine search (`src/lib/rag.ts`, tested in `tests/rag.test.ts`).
 - **LLM:** the Cloudflare Worker `relay/rag-worker` (below) calls Groq (`openai/gpt-oss-20b`) and falls back
   to DeepSeek (`deepseek-flash`, thinking off) when Groq is rate limited.
+
+### Lesson 5: workshop, your own local assistant (in Brazilian Portuguese)
+
+Lesson 5 (`src/components/learn/Lesson5.tsx`, loaded only when opened) is a longer, hands-on session: it builds
+**Ultron**, a voice assistant that runs offline on a laptop with an RTX 3070 (8 GB). The project itself lives outside
+this repository, in `F:\Ultron` (`/mnt/f/Ultron` in WSL; see its README); every number on the page comes from one run of it,
+collected by its `scripts/numeros_aula.py` into `src/content/ultronWorkshop.json`.
+
+1. What we build and where each part runs (LLM, embeddings and TTS in `llama-server`, Whisper in the app, all on 127.0.0.1).
+2. Hardware and the VRAM budget, measured per component.
+3. Choosing a model of up to 4B (Qwen3.5-4B, with the model-card numbers of the alternatives).
+4. Running it locally: GGUF, quantization, llama.cpp vs Ollama vs vLLM.
+5. The fine-tune: LoRA and QLoRA, context distillation (a 352-token teacher prompt, a 24-token student prompt), the
+   dataset (223 requests, 669 agent runs, 580 approved, 351 examples), the chat template, training (88 steps, 20 min,
+   4.49 GB peak), merge and export (Q4_K_M, 2.82 GB).
+6. Before and after on 71 held-out requests: right tool 88.7 % / 81.7 % (base, short / long prompt) → 93.0 %; voice-style
+   answers 45.1 % / 97.2 % → 98.6 %; no forbidden tool call; and where it still fails.
+7. to 12. The hand-written agent loop and its 11 tools, local RAG (BM25 + vectors, RRF) and GraphRAG (triples extracted
+   by the model under a JSON schema), speech (Whisper, Qwen3-TTS, voice design, voice cloning from a clip and its legal
+   limits), end-to-end latency (4.6 s median to the first sound), supply-chain security, and the workshop plan.
+
+The lesson card has a red net in its corners; the easter egg (three clicks on the red 05, or typing "ultron" on the
+page) says that this lesson is a workshop. No cloned voice is published.
 
 ### RAG relay (Cloudflare Worker)
 
@@ -327,7 +350,7 @@ yourself" section always trains live, since it takes microseconds.
 
 | Path | Contents |
 |---|---|
-| `src/App.tsx` | top bar, tabs with hash routing (`#portfolio`, `#learn/1,2,3,4`, `#resume`), EN/PT switch |
+| `src/App.tsx` | top bar, tabs with hash routing (`#portfolio`, `#learn/1` … `#learn/5`, `#resume`), EN/PT switch |
 | `src/content/profile.ts` | all portfolio text, in English and Portuguese, taken from the resume, the NFH README and the ICEIS 2025 paper |
 | `src/components/PortfolioSheet.tsx`, `ResumeSheet.tsx` | portfolio and resume tabs |
 | `src/components/LearnSheet.tsx` | lesson index with collapsible lessons |

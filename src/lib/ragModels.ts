@@ -1,5 +1,5 @@
 /**
- * Lesson 5: the page-side handle to the model worker (src/lib/ragModels.worker.ts) and to the LLM relay.
+ * Lesson 4: the page-side handle to the model worker (src/lib/ragModels.worker.ts) and to the LLM relay.
  * One worker per tab; requests are matched to answers by id. Download progress is broadcast to listeners.
  */
 

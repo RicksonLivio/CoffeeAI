@@ -1,11 +1,11 @@
-/* Aula 5 · RAG · material de apoio (A4), tema Nuvidio.
+/* Aula 4 · RAG · material de apoio (A4), tema Nuvidio.
    Valores de design_guidelines/tokens.json: capa no tema escuro (com o logotipo negativo, logo_nu.png,
    que tem fundo escuro embutido) e miolo no tema claro, para impressão. Seguindo o passo 5.5 do guia:
    magenta como texto em acento_texto, cabeçalho de tabela em acento_forte com texto branco. */
 @page {
   size: A4;
   margin: 18mm 17mm 20mm 17mm;
-  @bottom-left { content: "Aula 5 · RAG · material de apoio"; font: 8pt "DejaVu Sans"; color: #55556E; }
+  @bottom-left { content: "Aula 4 · RAG · material de apoio"; font: 8pt "DejaVu Sans"; color: #55556E; }
   @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "DejaVu Sans"; color: #55556E; }
 }
 @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }

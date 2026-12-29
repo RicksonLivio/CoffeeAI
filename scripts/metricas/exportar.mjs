@@ -47,7 +47,7 @@ export function readme(linhas) {
   return [
     '# CoffeeAI · métricas anônimas',
     '',
-    'Totais por dia (horário de São Paulo), copiados todo dia do relay da Aula 5 por `.github/workflows/metricas.yml`.',
+    'Totais por dia (horário de São Paulo), copiados todo dia do relay da Aula 4 por `.github/workflows/metricas.yml`.',
     'Sem IP, sem cookies e sem o texto das perguntas. Visitantes únicos usam um id aleatório que o navegador troca todo dia.',
     'Detalhes por hora, por montagem do laboratório e por resultado em `dias/AAAA-MM-DD.json`.',
     '',

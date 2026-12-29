@@ -1,5 +1,5 @@
 /**
- * Lesson 5: the RAG lab, a full-screen canvas laid out as a tree. Two branches are configured first:
+ * Lesson 4: the RAG lab, a full-screen canvas laid out as a tree. Two branches are configured first:
  * indexing (document → extraction → chunking → embedding → vector store) and the query setup
  * (search with top-k → optional reranking → prompt template → LLM). Both meet at the last block, the
  * question: a chat box where the student types as many questions as they like, to the RAG, to the raw
@@ -1074,7 +1074,7 @@ export default function RagLab({ onClose }: { onClose: () => void }) {
     <div className="rag-lab" role="dialog" aria-modal="true" aria-labelledby="rag-lab-titulo" ref={dialog} tabIndex={-1}>
       <header className="rag-topo">
         <div>
-          <span className="kicker">&gt; AULA 5 · LABORATÓRIO</span>
+          <span className="kicker">&gt; AULA 4 · LABORATÓRIO</span>
           <h2 id="rag-lab-titulo">Monte o seu RAG</h2>
         </div>
         <div className="rag-acoes">

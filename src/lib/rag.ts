@@ -1,5 +1,5 @@
 /**
- * Lesson 5 (RAG): the pure parts of the pipeline, with no model inside, so they can be tested.
+ * Lesson 4 (RAG): the pure parts of the pipeline, with no model inside, so they can be tested.
  * Chunking, cosine similarity with the visible sum, top-k search, PCA down to 3D for the chart,
  * the prompt the relay builds (mirrors relay/rag-worker/validate.js) and the preset questions.
  */

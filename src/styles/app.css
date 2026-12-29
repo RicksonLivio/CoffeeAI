@@ -387,7 +387,7 @@ select {
 .pokedex.water { border-left-color: var(--water); }
 .pokedex.grass { border-left-color: var(--grass); }
 
-/* ---------- Lesson 5: RAG ---------- */
+/* ---------- Lesson 4: RAG ---------- */
 .e3d { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; background: radial-gradient(circle at 50% 40%, rgba(41, 211, 232, .08), transparent 70%); }
 .e3d:active { cursor: grabbing; }
 .e3d text { font-family: var(--font-ui); pointer-events: none; }
@@ -567,10 +567,10 @@ select {
 .rag-opcoes button { font-family: var(--font-mono); font-size: .78rem; padding: 4px 10px; background: var(--navy-900); color: var(--steel-200); border: 1px solid var(--steel-600); cursor: pointer; }
 .rag-opcoes button.on { color: var(--navy-900); background: var(--cyan-400); border-color: var(--cyan-400); }
 .hud.rag-cos td:first-child { white-space: normal; }
-#l5-vetor .grid-side > * { min-width: 0; }
-#l5-frase { width: 100%; max-width: 100%; text-overflow: ellipsis; }
-#l5-vetor p.mono { overflow-wrap: anywhere; }
-/* lesson 5: tokens and the small tree on the page */
+#l4-vetor .grid-side > * { min-width: 0; }
+#l4-frase { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+#l4-vetor p.mono { overflow-wrap: anywhere; }
+/* lesson 4: tokens and the small tree on the page */
 .rag-tokens { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 10px; }
 .rag-token { font-family: var(--font-mono); font-size: .78rem; padding: 2px 5px; border: 1px solid; white-space: pre; }
 .rag-token--0 { color: var(--cyan-300); border-color: var(--cyan-400); background: rgba(41, 211, 232, .08); }
@@ -587,9 +587,51 @@ select {
 .rag-arvore-mini-tronco { height: 18px; margin: 0 25%; border: 2px solid var(--gold-400); border-top: 0; position: relative; }
 .rag-arvore-mini-tronco::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 2px solid var(--gold-400); }
 .rag-arvore-mini-final { margin: 14px auto 0; width: max-content; font-family: var(--font-ui); font-weight: 700; padding: 6px 16px; border: 1px solid var(--gold-500); color: var(--gold-400); background: rgba(245, 181, 42, .08); }
-/* lesson 5, part 7: attention bars of the toy example */
+/* lesson 4, part 7: attention bars of the toy example */
 .rag-att { display: grid; gap: 3px; margin: 4px 0 10px; }
 .rag-att-linha { display: grid; grid-template-columns: 92px 1fr 52px; gap: 8px; align-items: center; font-size: .78rem; }
 .rag-att-linha i { display: block; height: 10px; background: var(--steel-400); transition: width .3s var(--ease); }
 .rag-att-linha--trecho i { background: var(--gold-400); }
 .rag-att-linha--trecho .mono:first-child { color: var(--gold-400); }
+
+/* ---------- Lesson 5 (workshop): Ultron's red net in the card corners ---------- */
+.lesson-card--ultron { border-color: #7a1620; }
+.lesson-card--ultron::before, .lesson-card--ultron::after {
+  content: ""; position: absolute; width: 120px; height: 120px; pointer-events: none; opacity: .5;
+  background-repeat: no-repeat; background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23e8312f' stroke-width='.8'%3E%3Cpath d='M0 0L120 18M0 0L96 64M0 0L60 104M0 0L16 120'/%3E%3Cpath d='M30 4.5Q27 18 24 32Q16 38 8 30Q4 18 4 6Z'/%3E%3Cpath d='M58 9Q52 34 46 58Q30 70 15 58Q8 34 8 12'/%3E%3Cpath d='M88 13Q78 50 70 84Q46 102 23 88Q12 52 12 18'/%3E%3Ccircle cx='46' cy='58' r='1.6' fill='%23e8312f'/%3E%3Ccircle cx='70' cy='84' r='1.3' fill='%23e8312f'/%3E%3Ccircle cx='24' cy='32' r='1.2' fill='%23e8312f'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 3px rgba(232, 49, 47, .6));
+  animation: ultron-net 9s steps(1) infinite;
+}
+.lesson-card--ultron::before { top: 0; left: 0; }
+.lesson-card--ultron::after { bottom: 0; right: 0; transform: rotate(180deg); animation-delay: -4.3s; }
+@keyframes ultron-net { 0%, 91%, 95%, 100% { opacity: .5; } 92% { opacity: .9; } 93% { opacity: .2; } 94% { opacity: .75; } }
+.lesson-card--ultron .lesson-num { background: linear-gradient(180deg, #ff5a5f, #e8312f 55%, #7a1620); box-shadow: 0 0 14px rgba(232, 49, 47, .55); color: #12060a; cursor: pointer; }
+.lesson-card--ultron .label .glitch { position: relative; display: inline-block; }
+.lesson-card--ultron .label .glitch::after {
+  content: "workshop"; position: absolute; left: 0; top: 0; color: #e8312f; background: var(--navy-800);
+  font-family: var(--font-mono); letter-spacing: .08em; opacity: 0; animation: ultron-glitch 13s steps(1) infinite;
+}
+@keyframes ultron-glitch { 0%, 96.5%, 98%, 100% { opacity: 0; } 97% { opacity: 1; transform: translateX(1px); } 97.5% { opacity: 1; transform: translateX(-1px); } }
+.ultron-override {
+  grid-column: 1 / -1; margin: 4px 0 0; padding: 10px 14px; font-family: var(--font-mono); font-size: .84rem; color: #ff8a8f;
+  background: rgba(232, 49, 47, .07); border-left: 3px solid #e8312f; white-space: pre-wrap;
+}
+.ultron-override b { color: #ff5a5f; }
+/* lesson 5 page */
+.ul-pipe { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 10px 0; }
+.ul-pipe > div { flex: 1 1 130px; padding: 8px 10px; border: 1px solid var(--steel-600); background: rgba(5, 8, 15, .5); font-size: .82rem; }
+.ul-pipe > div b { display: block; font-family: var(--font-ui); color: var(--gold-400); text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; }
+.ul-pipe > div.red { border-color: #7a1620; } .ul-pipe > div.red b { color: #ff5a5f; }
+.ul-pipe > span { align-self: center; color: var(--gold-400); }
+.ul-bar { display: grid; grid-template-columns: 170px 1fr 70px; gap: 8px; align-items: center; font-size: .8rem; margin: 3px 0; }
+.ul-bar i { display: block; height: 12px; background: var(--cyan-400); }
+.ul-bar i.gold { background: var(--gold-400); } .ul-bar i.red { background: #e8312f; } .ul-bar i.steel { background: var(--steel-400); }
+.ul-code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-family: var(--font-mono); font-size: .8rem; background: rgba(5, 8, 15, .7); border-left: 3px solid var(--gold-500); padding: 10px 14px; margin: 8px 0; overflow-x: auto; white-space: pre; color: var(--steel-100); }
+.ul-code .c { color: var(--steel-400); }
+.ul-steps { counter-reset: s; list-style: none; padding: 0; }
+.ul-steps li { counter-increment: s; position: relative; padding: 0 0 10px 34px; }
+.ul-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: grid; place-items: center; font-family: var(--font-mono); font-size: .78rem; color: var(--navy-900); background: var(--gold-400); clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+.ul-ok { color: #3ddc84; } .ul-no { color: #ff6b6b; }
+[id^="l5-"] .grid > * { min-width: 0; }
+[id^="l5-"] .mono { overflow-wrap: anywhere; }

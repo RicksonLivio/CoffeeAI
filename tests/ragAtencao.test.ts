@@ -1,4 +1,4 @@
-// Tests for src/lib/ragAtencao.ts: the toy numbers quoted in lesson 5, the PDF and the slides.
+// Tests for src/lib/ragAtencao.ts: the toy numbers quoted in lesson 4, the PDF and the slides.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

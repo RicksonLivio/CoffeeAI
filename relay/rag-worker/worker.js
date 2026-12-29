@@ -1,4 +1,4 @@
-// Cloudflare Worker: LLM relay for the CoffeeAI RAG lesson (Aula 5).
+// Cloudflare Worker: LLM relay for the CoffeeAI RAG lesson (Aula 4).
 //
 // The browser does the extraction, chunking, embeddings, search and reranking. Only the final
 // call to the LLM comes here, because the API keys must never reach the browser.
@@ -47,7 +47,7 @@ export const PROVIDERS = {
     modelo: 'deepseek-flash',
     secret: 'DEEPSEEK_API_KEY',
     // Thinking mode is on by default; it would add hidden output tokens and latency.
-    extra: (sessao) => ({ thinking: { type: 'disabled' }, max_tokens: 700, user_id: `aula5-${sessao}` }),
+    extra: (sessao) => ({ thinking: { type: 'disabled' }, max_tokens: 700, user_id: `aula4-${sessao}` }),
   },
 };
 

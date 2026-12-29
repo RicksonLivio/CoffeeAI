@@ -1,4 +1,4 @@
-// Lesson 5: precomputes the chunk vectors of the example PDF for every setup the lab offers, so the
+// Lesson 4: precomputes the chunk vectors of the example PDF for every setup the lab offers, so the
 // lab does not spend minutes embedding on computers without WebGPU. Same model and revision as the
 // browser (EmbeddingGemma 2, 4-bit), stored as half floats in public/rag/vetores/.
 // Run from the repo root: npm run rag:precalcular

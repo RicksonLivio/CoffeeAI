@@ -1,4 +1,4 @@
-// Lesson 5: where does the answer land for each preset question, per chunking setup, with and without reranking.
+// Lesson 4: where does the answer land for each preset question, per chunking setup, with and without reranking.
 // Run from the repo root: npm run rag:avaliar (downloads EmbeddingGemma 2 and the reranker once).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { AutoConfig, AutoModel, AutoTokenizer, AutoModelForSequenceClassification } from '@huggingface/transformers';

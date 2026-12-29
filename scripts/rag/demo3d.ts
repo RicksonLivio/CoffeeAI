@@ -1,4 +1,4 @@
-// Lesson 5: computes src/content/ragDemo.json (the gato/cachorro sentences of the 3D chart) with EmbeddingGemma 2.
+// Lesson 4: computes src/content/ragDemo.json (the gato/cachorro sentences of the 3D chart) with EmbeddingGemma 2.
 // Run from the repo root: npm run rag:demo3d (downloads the model once, ~175 MB).
 import { writeFileSync } from 'node:fs';
 import { AutoConfig, AutoModel, AutoTokenizer } from '@huggingface/transformers';

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * Lesson 5: the two models of the RAG lab run here, in a Web Worker, so the page stays responsive.
+ * Lesson 4: the two models of the RAG lab run here, in a Web Worker, so the page stays responsive.
  * Embeddings: EmbeddingGemma 2 (text part only, 4-bit, ~175 MB). Reranker: mMiniLMv2 cross-encoder
  * trained on mMARCO (8-bit, ~118 MB), loaded only when the reranking block is used.
  * transformers.js keeps the downloaded files in the browser cache, so the second visit is instant.

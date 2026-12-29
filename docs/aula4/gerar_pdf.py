@@ -1,4 +1,4 @@
-"""Gera o material de apoio (A4) e os slides (16:9) da Aula 5 (RAG), no tema da Nuvidio.
+"""Gera o material de apoio (A4) e os slides (16:9) da Aula 4 (RAG), no tema da Nuvidio.
 
 Os números vêm dos mesmos arquivos que o site usa, para não haver cópia à mão:
   src/content/ragAvaliacao.json  (onde a resposta caiu em cada montagem, 768/256/rerank)
@@ -9,8 +9,8 @@ O logotipo (logo_nu.png, versão negativa) não fica neste repositório. Aponte 
 NUVIDIO_LOGO ou deixe o padrão abaixo.
 
 Uso, na raiz do repositório:
-    python3 docs/aula5/gerar_pdf.py
-Saída: docs/aula5/Aula5_RAG_material_de_apoio.pdf e docs/aula5/Aula5_RAG_slides.pdf (WeasyPrint).
+    python3 docs/aula4/gerar_pdf.py
+Saída: docs/aula4/Aula4_RAG_material_de_apoio.pdf e docs/aula4/Aula4_RAG_slides.pdf (WeasyPrint).
 """
 import html
 import json
@@ -242,8 +242,8 @@ def main() -> None:
     if not LOGO.exists():
         raise SystemExit(f"Logotipo não encontrado: {LOGO} (defina NUVIDIO_LOGO)")
     v = valores()
-    gerar("material.html", "Aula5_RAG_material_de_apoio.pdf", v)
-    gerar("slides.html", "Aula5_RAG_slides.pdf", v)
+    gerar("material.html", "Aula4_RAG_material_de_apoio.pdf", v)
+    gerar("slides.html", "Aula4_RAG_slides.pdf", v)
 
 
 if __name__ == "__main__":

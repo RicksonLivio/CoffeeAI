@@ -1,5 +1,5 @@
 /**
- * Lesson 5: a toy forward pass that shows why RAG changes the answer without changing a weight.
+ * Lesson 4: a toy forward pass that shows why RAG changes the answer without changing a weight.
  * One attention head (the "PUPD" token looks at the context), two ReLU neurons and a softmax over
  * two next tokens, all with fixed weights from src/content/ragAtencao.json. Only the context changes:
  * the question alone, or the excerpt followed by the question.

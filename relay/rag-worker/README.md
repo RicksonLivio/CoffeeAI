@@ -1,4 +1,4 @@
-# Relay do LLM da Aula 5 (RAG) — Cloudflare Worker
+# Relay do LLM da Aula 4 (RAG) — Cloudflare Worker
 
 Recebe do laboratório de RAG a pergunta e os trechos escolhidos e chama o modelo duas vezes, em paralelo e no mesmo provedor: uma só com a pergunta (cru) e outra com os trechos (RAG). Extração, embeddings, busca e reranking rodam no navegador; só esta chamada passa por aqui, porque as chaves de API não podem ir para o navegador.
 

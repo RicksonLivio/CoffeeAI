@@ -1,10 +1,10 @@
-/* Aula 5 · RAG · slides 16:9, tema escuro da Nuvidio (design_guidelines/tokens.json), para projetar. */
+/* Aula 4 · RAG · slides 16:9, tema escuro da Nuvidio (design_guidelines/tokens.json), para projetar. */
 @page { size: 338.67mm 190.5mm; margin: 0; }
 html { font-family: "DejaVu Sans", sans-serif; color: #F5F5FA; font-size: 18pt; line-height: 1.38; }
 body { margin: 0; }
 .slide { width: 338.67mm; height: 190.5mm; box-sizing: border-box; padding: 14mm 18mm 12mm; background: linear-gradient(160deg, #0A0A1A 0%, #0D0D22 100%); page-break-after: always; position: relative; overflow: hidden; }
 .slide:last-child { page-break-after: auto; }
-.slide::after { content: "Aula 5 · RAG"; position: absolute; right: 18mm; bottom: 6mm; font-size: 9pt; color: #7A7A92; }
+.slide::after { content: "Aula 4 · RAG"; position: absolute; right: 18mm; bottom: 6mm; font-size: 9pt; color: #7A7A92; }
 h2 { font-size: 30pt; font-weight: 800; margin: 0 0 7mm; padding-left: 5mm; border-left: 6px solid #F01860; line-height: 1.15; }
 h3 { font-size: 18pt; color: #F01860; margin: 0 0 3mm; }
 p { margin: 0 0 3.5mm; }

@@ -9,12 +9,14 @@ import FeedbackSection from './learn/FeedbackSection';
 
 // Lesson 3 (CNN) loads its cards and feature-map code only when opened.
 const Lesson3 = lazy(() => import('./learn/Lesson3'));
-// Lesson 5 (RAG) loads its lab, the 3D chart and the model worker only when opened.
+// Lesson 4 (RAG) loads its lab, the 3D chart and the model worker only when opened.
+const Lesson4 = lazy(() => import('./learn/Lesson4'));
+// Lesson 5 (workshop: your own local assistant, Ultron) loads only when opened.
 const Lesson5 = lazy(() => import('./learn/Lesson5'));
 
 
 interface LessonInfo {
-  n: 1 | 2 | 3 | 5;
+  n: 1 | 2 | 3 | 4 | 5;
   title: [string, string];
   summary: [string, string];
   Body: React.ComponentType;
@@ -128,23 +130,53 @@ const LESSONS: LessonInfo[] = [
     ],
   },
   {
-    n: 5,
+    n: 4,
     title: ['RAG: respostas com base nos seus documentos', 'RAG: answers grounded in your documents'],
     summary: [
       'Monte um RAG sem escrever código: extraia o texto de um PDF de veterinária, divida em trechos, gere os vetores no navegador, busque, reordene e compare a resposta crua com a resposta com RAG do mesmo modelo.',
       'Build a RAG pipeline without code: extract the text of a veterinary PDF, split it into chunks, embed them in the browser, search, rerank and compare the raw answer with the RAG answer of the same model. (In Brazilian Portuguese.)',
+    ],
+    Body: Lesson4,
+    code: [],
+  },
+  {
+    n: 5,
+    title: ['Workshop: o seu assistente local, o Ultron', 'Workshop: your own local assistant, Ultron'],
+    summary: [
+      'Um assistente que escuta, pensa e responde em voz sem internet: escolher um modelo de até 4B que caiba numa GPU de 8 GB, fazer o fine-tuning com QLoRA, rodar com o llama.cpp, ligar ferramentas, RAG e GraphRAG, e dar uma voz a ele.',
+      'An assistant that listens, thinks and talks back with no internet: pick a model of up to 4B that fits an 8 GB GPU, fine-tune it with QLoRA, run it with llama.cpp, wire up tools, RAG and GraphRAG, and give it a voice. (In Brazilian Portuguese.)',
     ],
     Body: Lesson5,
     code: [],
   },
 ];
 
-/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/5). Closed lessons are not rendered. */
+/** Easter egg of lesson 5: three clicks on the red 05, or typing "ultron" on the page. */
+function useOverride(): [boolean, () => void, () => void] {
+  const [on, setOn] = useState(false);
+  const [, setCliques] = useState(0);
+  useEffect(() => {
+    let buf = '';
+    const k = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+      buf = (buf + e.key.toLowerCase()).slice(-6);
+      if (buf === 'ultron') setOn(true);
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  const clique = () => setCliques((c) => { if (c + 1 >= 3) setOn(true); return c + 1; });
+  return [on, clique, () => { setOn(false); setCliques(0); }];
+}
+
+/** Lessons start closed; `open` comes from the URL (#learn/1, #learn/2, #learn/3, #learn/4, #learn/5). Closed lessons are not rendered. */
 export default function LearnSheet({ open, onToggle, feedback }: { open: number[]; onToggle: (n: number) => void; feedback: boolean }) {
   const { lang } = useLang();
   const pt = lang === 'pt';
   const i = pt ? 0 : 1;
   const [mounted, setMounted] = useState(false);
+  const [override, cliqueOverride, fecharOverride] = useOverride();
 
   useEffect(() => {
     if (!mounted) {
@@ -175,10 +207,10 @@ export default function LearnSheet({ open, onToggle, feedback }: { open: number[
         return (
           <Fragment key={l.n}>
           <section className="lesson" id={`lesson-${l.n}`} aria-labelledby={`lesson-${l.n}-title`}>
-            <div className="panel lesson-card">
-              <span className="lesson-num hex" aria-hidden="true">{String(l.n).padStart(2, '0')}</span>
+            <div className={`panel lesson-card${l.n === 5 ? ' lesson-card--ultron' : ''}`}>
+              <span className="lesson-num hex" aria-hidden="true" onClick={l.n === 5 ? cliqueOverride : undefined}>{String(l.n).padStart(2, '0')}</span>
               <div>
-                <span className="label">{pt ? 'Aula' : 'Lesson'} {l.n}</span>
+                <span className="label">{l.n === 5 ? <span className="glitch">{pt ? 'Aula' : 'Lesson'} {l.n}</span> : <>{pt ? 'Aula' : 'Lesson'} {l.n}</>}</span>
                 <h2 id={`lesson-${l.n}-title`}>{l.title[i]}</h2>
                 <p>{l.summary[i]}</p>
               </div>
@@ -186,6 +218,14 @@ export default function LearnSheet({ open, onToggle, feedback }: { open: number[
                 onClick={() => onToggle(l.n)}>
                 {isOpen ? (pt ? '▴ Recolher' : '▴ Collapse') : (pt ? '▾ Abrir aula' : '▾ Open lesson')}
               </button>
+              {l.n === 5 && override && (
+                <p className="ultron-override" role="status">
+                  <b>ULTRON://override</b> {pt
+                    ? '— Isto não é uma aula. É um workshop: mais longo que os outros, mão na massa, do primeiro download até eu responder em voz alta. Reserve uma tarde, um café e 8 GB de VRAM.'
+                    : '— This is not a lesson. It is a workshop: longer than the others, hands-on, from the first download until I answer out loud. Save an afternoon, a coffee and 8 GB of VRAM.'}
+                  {' '}<button className="btn btn--ghost btn--sm" onClick={fecharOverride}>{pt ? 'fechar' : 'close'}</button>
+                </p>
+              )}
             </div>
             {isOpen && (
               <div id={`lesson-${l.n}-body`}>

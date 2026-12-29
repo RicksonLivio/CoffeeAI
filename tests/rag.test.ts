@@ -1,4 +1,4 @@
-// Tests for src/lib/rag.ts and the published example document of lesson 5.
+// Tests for src/lib/rag.ts and the published example document of lesson 4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
